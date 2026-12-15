@@ -341,3 +341,25 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   Com isso, o campo regerado tem q máximo de 0,6367 e C_min de 0,7361, os dois na
   célula (136,135); antes eram 0,6273 e 0,8142. Fora do campo, C = 1. Os itens 2 e 4
   ficam para a modificação do Smac.
+
+## P12. Cantos oeste do anel de circulação são junções em "T"
+
+- **Data:** 2026-12-15 (I3.4)
+- **O que aconteceu:** no `rules_ring.yaml`, os trechos sul e norte vão de x = 0,1 a
+  14,9, como pedido, mas o trecho oeste fica em x 1,6–2,9. Assim, os cantos noroeste
+  e sudoeste não são curvas em "L":
+  - no norte, a faixa a oeste do trecho oeste (x 0,1–1,6, y 6,5–7,9) continua com
+    sentido −x, ou seja, aponta para a parede, num bolsão sem saída a favor do fluxo;
+  - no sul, a mesma faixa sai da parede no sentido +x.
+
+  A área oeste (x 0,1–1,6, com os pilares) fica sem regra e liga as duas faixas.
+- **Verificação:**
+  - os quatro cantos do anel ficam com κ = 1 e seta na diagonal da curva (SE +45°,
+    NE +135°, NW −135°, SW −45°);
+  - ao longo da linha central do anel (3680 pontos), κ = 1 em todos e o desvio máximo
+    da seta para o sentido da volta é de 45°, só nos cantos;
+  - não há campo fora dos quatro trechos.
+- **O que foi feito:** nada. A geometria segue a especificação do I3.4. Se o
+  experimento pedir cantos em "L", basta começar sul e norte em x = 1,6.
+- **Evidências:** `docs/evidencias/I3/campo_anel.png`.
+- **Situação:** registrado; decidir antes dos experimentos de comparação.

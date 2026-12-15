@@ -229,6 +229,35 @@ tem q máximo de 0,6367 e C_min de 0,7361, os dois na lombada C, na célula (j, 
 regras com `C_rr` (anteriores ao I6.0) são recusados com mensagem pedindo para gerar
 de novo.
 
+### Anel de circulação (comparação com Jeong et al.)
+
+`config/rules_ring.yaml` é um segundo arquivo de regras para o experimento de
+comparação com o campo congelado de Jeong et al. Ele usa o mesmo mundo, o mesmo mapa,
+os mesmos pesos e as mesmas rampas, mas tem um anel de mão única no sentido
+anti-horário em volta das estantes:
+
+| trecho | retângulo | sentido |
+|---|---|---|
+| sul | y 0,1–1,5, x 0,1–14,9 | +x |
+| leste | x 13,6–14,9, y 0,1–7,9 | +y |
+| norte | y 6,5–7,9, x 0,1–14,9 | −x |
+| oeste | x 1,6–2,9, y 0,1–7,9 | −y |
+
+O corredor B fica sem regra. Nos cantos, os campos se somam e a seta fica na diagonal
+da curva. Como sul e norte vão até x = 0,1, os cantos do lado oeste são junções em "T"
+(ver P12 no diário). O campo fica em `config/field_ring.yaml`/`.bin`:
+
+```bash
+cd directional_cost_bringup
+python3 scripts/generate_field.py --rules config/rules_ring.yaml --out config/field_ring.yaml
+python3 scripts/plot_ring_field.py --out ../docs/evidencias/I3/campo_anel.png
+```
+
+O `plot_ring_field.py` desenha as setas do campo gravado, com os quatro cantos
+ampliados, e confere a linha central do anel: κ = 1 em todos os pontos e desvio
+máximo de 45° (só nos cantos). Para ver no RViz:
+`show_field:=true field_file:=<caminho de field_ring.yaml>`.
+
 ### Campo no RViz
 
 Com `show_field:=true`, o launch sobe o `field_visualizer`, que lê o arquivo do campo

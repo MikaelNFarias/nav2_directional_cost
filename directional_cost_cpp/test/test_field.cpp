@@ -215,3 +215,30 @@ TEST(EdgeCost, IgualAoCustoNaCelulaDeDestino)
   EXPECT_NEAR(edge_cost(f, 1.0, ax, ay, bx, by), 0.05 * randers_cost(mb, Vec2{1, 0}), 1e-14);
   EXPECT_NEAR(edge_cost(f, 1.0, bx, by, ax, ay), 0.05 * randers_cost(ma, Vec2{-1, 0}), 1e-14);
 }
+
+TEST(Field, AnelDeCirculacao)
+{
+  // field_ring (I3.4): anel anti-horario; nos centros dos cantos kappa = 1 e a seta na
+  // diagonal da curva; corredor B sem campo; a favor do anel custa c0, contra custa 3 c0.
+  const DirectionalField f(FIELD_RING_YAML);
+  struct Corner {double x, y, ex, ey;};
+  const double r = 1.0 / std::sqrt(2.0);
+  const Corner corners[] = {
+    {14.25, 0.8, r, r},      // sudeste: sul +x -> leste +y
+    {14.25, 7.2, -r, r},     // nordeste: leste +y -> norte -x
+    {2.25, 7.2, -r, -r},     // noroeste: norte -x -> oeste -y
+    {2.25, 0.8, r, -r},      // sudoeste: oeste -y -> sul +x
+  };
+  for (const Corner & c : corners) {
+    const FieldCell cell = f.at_point(c.x + 1e-4, c.y + 1e-4);
+    EXPECT_NEAR(cell.kappa(), 1.0, 1e-6) << c.x << ", " << c.y;
+    EXPECT_NEAR(cell.kappa_e_x, c.ex, 1e-6);
+    EXPECT_NEAR(cell.kappa_e_y, c.ey, 1e-6);
+  }
+  expect_zero(f.at_point(7.0, 4.0));                      // corredor B: sem regra
+  // trecho leste (+y): passo de 0,05 m a favor e contra
+  EXPECT_NEAR(edge_cost(f, 1.0, 14.225, 3.975, 14.225, 4.025), 0.05, 1e-9);
+  EXPECT_NEAR(edge_cost(f, 1.0, 14.225, 4.025, 14.225, 3.975), 0.05 * 3.0, 1e-9);
+  EXPECT_DOUBLE_EQ(f.lam(), 2.0);
+  EXPECT_DOUBLE_EQ(f.w(), 2.0);
+}
