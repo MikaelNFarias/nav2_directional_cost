@@ -9,7 +9,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | Pacote | Descrição |
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
-| `directional_cost_bringup` | Parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
+| `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
 ## Origem do `nav2_smac_planner`
 
@@ -45,12 +45,52 @@ Para confirmar que o ROS usa a cópia do workspace, e não a de `/opt/ros/humble
 ros2 pkg prefix nav2_smac_planner
 ```
 
+## Armazém dos experimentos
+
+Toda a geometria vem de uma especificação única,
+`directional_cost_bringup/config/warehouse_spec.yaml`, em metros, com origem
+(0, 0) no canto inferior esquerdo, x para leste e y para norte:
+
+- salão de 14 x 7 m, duas estantes, dois paletes e quatro estações (S1 a S4);
+- corredores A (mão única +x), B (mão dupla) e C (mão única −x), que ficam na
+  especificação para as regras direcionais;
+- lombada no corredor C e rampa na área leste, com perfil trapezoidal (ângulos
+  e altura são parâmetros).
+
+Depois de mudar a especificação, gere de novo o mundo, o mapa e as estações:
+
+```bash
+python3 directional_cost_bringup/scripts/generate_world.py
+# ou, com o workspace compilado: ros2 run directional_cost_bringup generate_world.py
+```
+
+O gerador escreve `worlds/warehouse.world` (Gazebo), `maps/warehouse.pgm` e
+`maps/warehouse.yaml` (Nav2, 0,05 m por célula, origem 0, 0) e
+`config/stations.yaml`. No mapa, as rampas são espaço livre. Paredes, estantes e
+paletes aparecem só pelo contorno, com o interior desconhecido, como num mapa
+feito por SLAM: com o interior cheio, o AMCL se perde nos corredores
+(`map.obstacle_style` na especificação).
+
 ## Simulação
 
 ```bash
-export TURTLEBOT3_MODEL=burger
 ros2 launch directional_cost_bringup simulation.launch.py
 ```
 
-No RViz, use **2D Pose Estimate** para dar a pose inicial e **Nav2 Goal** para
-enviar um objetivo.
+O robô nasce em S1 e a pose inicial do AMCL é a mesma. Argumentos úteis:
+
+| Argumento | Padrão | Uso |
+|---|---|---|
+| `start_station` | `S1` | Estação onde o robô nasce (S1 a S4). |
+| `use_nav2` | `true` | `false` sobe só o Gazebo e o robô, para dirigir com teleop. |
+| `use_rviz` | `true` | Abre o RViz com vista de cima do armazém. |
+| `headless` | `false` | `true` não abre a interface do Gazebo. |
+
+Para dirigir sem o Nav2:
+
+```bash
+ros2 launch directional_cost_bringup simulation.launch.py use_nav2:=false use_rviz:=false
+ros2 run turtlebot3_teleop teleop_keyboard
+```
+
+No RViz, use **Nav2 Goal** para enviar um objetivo.

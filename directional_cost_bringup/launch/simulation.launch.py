@@ -1,16 +1,94 @@
-"""Gazebo Classic (turtlebot3_world) + Nav2 com SmacPlanner2D + RViz para o TurtleBot3 Burger."""
+"""Gazebo Classic (armazem) + Nav2 com SmacPlanner2D + RViz para o TurtleBot3 Burger.
+
+O mundo, o mapa e as estacoes sao gerados por scripts/generate_world.py a partir de
+config/warehouse_spec.yaml. O robo nasce na estacao "start_station" (padrao S1) e a
+pose inicial do AMCL e a mesma.
+"""
 
 import os
+import tempfile
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
-                            SetEnvironmentVariable)
+                            OpaqueFunction, SetEnvironmentVariable)
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 TURTLEBOT3_MODEL = 'burger'
+
+
+def load_station(stations_file, name):
+    with open(stations_file) as f:
+        stations = {s['name']: s for s in yaml.safe_load(f)['stations']}
+    if name not in stations:
+        raise RuntimeError(
+            f'estacao "{name}" nao existe em {stations_file}; opcoes: {sorted(stations)}')
+    return stations[name]
+
+
+def params_with_initial_pose(params_file, station):
+    """Copia o arquivo de parametros com a pose inicial do AMCL igual a estacao."""
+    with open(params_file) as f:
+        params = yaml.safe_load(f)
+    amcl = params.setdefault('amcl', {}).setdefault('ros__parameters', {})
+    amcl['set_initial_pose'] = True
+    amcl['initial_pose'] = {'x': float(station['x']), 'y': float(station['y']),
+                            'z': 0.0, 'yaw': float(station['yaw'])}
+    out = tempfile.NamedTemporaryFile(
+        'w', prefix='nav2_params_', suffix='.yaml', delete=False)
+    yaml.safe_dump(params, out, sort_keys=False)
+    out.close()
+    return out.name
+
+
+def robot_and_nav2(context):
+    nav2_bringup_dir = get_package_share_directory('nav2_bringup')
+    tb3_gazebo_dir = get_package_share_directory('turtlebot3_gazebo')
+
+    station = load_station(LaunchConfiguration('stations_file').perform(context),
+                           LaunchConfiguration('start_station').perform(context))
+    use_sim_time = LaunchConfiguration('use_sim_time')
+
+    spawn = Node(
+        package='gazebo_ros', executable='spawn_entity.py', output='screen',
+        arguments=[
+            '-entity', TURTLEBOT3_MODEL,
+            '-file', os.path.join(tb3_gazebo_dir, 'models',
+                                  'turtlebot3_' + TURTLEBOT3_MODEL, 'model.sdf'),
+            '-x', str(station['x']), '-y', str(station['y']), '-z', '0.01',
+            '-Y', str(station['yaw']),
+        ])
+
+    robot_state_publisher = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(tb3_gazebo_dir, 'launch', 'robot_state_publisher.launch.py')),
+        launch_arguments={'use_sim_time': use_sim_time}.items())
+
+    params_file = params_with_initial_pose(
+        LaunchConfiguration('params_file').perform(context), station)
+
+    nav2 = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(nav2_bringup_dir, 'launch', 'bringup_launch.py')),
+        launch_arguments={
+            'map': LaunchConfiguration('map'),
+            'use_sim_time': use_sim_time,
+            'params_file': params_file,
+            'autostart': 'true',
+        }.items(),
+        condition=IfCondition(LaunchConfiguration('use_nav2')))
+
+    rviz = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(nav2_bringup_dir, 'launch', 'rviz_launch.py')),
+        launch_arguments={'rviz_config': LaunchConfiguration('rviz_config')}.items(),
+        condition=IfCondition(LaunchConfiguration('use_rviz')))
+
+    return [robot_state_publisher, spawn, nav2, rviz]
 
 
 def generate_launch_description():
@@ -18,79 +96,51 @@ def generate_launch_description():
     os.environ['TURTLEBOT3_MODEL'] = TURTLEBOT3_MODEL
 
     bringup_dir = get_package_share_directory('directional_cost_bringup')
-    nav2_bringup_dir = get_package_share_directory('nav2_bringup')
-    tb3_gazebo_dir = get_package_share_directory('turtlebot3_gazebo')
     gazebo_ros_dir = get_package_share_directory('gazebo_ros')
-
-    use_sim_time = LaunchConfiguration('use_sim_time')
-    params_file = LaunchConfiguration('params_file')
-    map_yaml = LaunchConfiguration('map')
-    x_pose = LaunchConfiguration('x_pose')
-    y_pose = LaunchConfiguration('y_pose')
-    headless = LaunchConfiguration('headless')
-    use_rviz = LaunchConfiguration('use_rviz')
 
     declare_args = [
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument(
+            'world', default_value=os.path.join(bringup_dir, 'worlds', 'warehouse.world'),
+            description='Mundo do Gazebo'),
+        DeclareLaunchArgument(
+            'map', default_value=os.path.join(bringup_dir, 'maps', 'warehouse.yaml'),
+            description='Mapa usado pelo map_server'),
+        DeclareLaunchArgument(
+            'stations_file',
+            default_value=os.path.join(bringup_dir, 'config', 'stations.yaml'),
+            description='Estacoes geradas a partir da especificacao'),
+        DeclareLaunchArgument(
+            'start_station', default_value='S1',
+            description='Estacao onde o robo nasce (e pose inicial do AMCL)'),
+        DeclareLaunchArgument(
             'params_file',
             default_value=os.path.join(bringup_dir, 'config', 'nav2_params_burger.yaml'),
             description='Arquivo de parametros do Nav2'),
-        DeclareLaunchArgument(
-            'map',
-            default_value=os.path.join(nav2_bringup_dir, 'maps', 'turtlebot3_world.yaml'),
-            description='Mapa usado pelo map_server'),
-        DeclareLaunchArgument('x_pose', default_value='-2.0'),
-        DeclareLaunchArgument('y_pose', default_value='-0.5'),
         DeclareLaunchArgument('headless', default_value='false',
                               description='true: nao abre a interface do Gazebo'),
         DeclareLaunchArgument('use_rviz', default_value='true'),
+        DeclareLaunchArgument(
+            'rviz_config', default_value=os.path.join(bringup_dir, 'rviz', 'warehouse.rviz'),
+            description='Configuracao do RViz (vista de cima do armazem)'),
+        DeclareLaunchArgument('use_nav2', default_value='true',
+                              description='false: so Gazebo e robo (para teleop)'),
     ]
-
-    world = os.path.join(tb3_gazebo_dir, 'worlds', 'turtlebot3_world.world')
 
     gzserver = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(gazebo_ros_dir, 'launch', 'gzserver.launch.py')),
-        launch_arguments={'world': world}.items())
+        launch_arguments={'world': LaunchConfiguration('world')}.items())
 
     gzclient = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(gazebo_ros_dir, 'launch', 'gzclient.launch.py')),
-        condition=UnlessCondition(headless))
-
-    robot_state_publisher = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(tb3_gazebo_dir, 'launch', 'robot_state_publisher.launch.py')),
-        launch_arguments={'use_sim_time': use_sim_time}.items())
-
-    spawn_robot = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(tb3_gazebo_dir, 'launch', 'spawn_turtlebot3.launch.py')),
-        launch_arguments={'x_pose': x_pose, 'y_pose': y_pose}.items())
-
-    nav2 = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(nav2_bringup_dir, 'launch', 'bringup_launch.py')),
-        launch_arguments={
-            'map': map_yaml,
-            'use_sim_time': use_sim_time,
-            'params_file': params_file,
-            'autostart': 'true',
-        }.items())
-
-    rviz = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(nav2_bringup_dir, 'launch', 'rviz_launch.py')),
-        condition=IfCondition(use_rviz))
+        condition=UnlessCondition(LaunchConfiguration('headless')))
 
     return LaunchDescription([
         SetEnvironmentVariable('TURTLEBOT3_MODEL', TURTLEBOT3_MODEL),
         *declare_args,
         gzserver,
         gzclient,
-        robot_state_publisher,
-        spawn_robot,
-        nav2,
-        rviz,
+        OpaqueFunction(function=robot_and_nav2),
     ])
