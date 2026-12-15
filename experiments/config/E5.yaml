@@ -1,0 +1,15 @@
+# Experimento E5 (heuristica, I10.3): metodo completo com lambda = 2 (campos do
+# repositorio) com a heuristica escalada por C_min (completo, o padrao) e so com a
+# distancia, como o Smac original (completo_sem_escala, directional_cost.scale_heuristic
+# = false). Mesmos pares do E2.
+experiment: E5
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse: directional_cost_bringup/config/field_warehouse.yaml
+  ring: directional_cost_bringup/config/field_ring.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  random_400: experiments/pairs/random_200_ida_volta.csv
+methods: [completo, completo_sem_escala]

@@ -593,6 +593,29 @@ caminhos da referência do I6.1 (original) e do I6.6 (completo).
 | `python3 experiments/scripts/summary_e2_i102.py` | `docs/evidencias/I10.2/e2_resumo.md`: resumo por campo e método (bruto e suavizado), comparação pareada completo × congelado e completo × original com o Wilcoxon do scipy, e ida e volta (Hausdorff) |
 | `python3 experiments/scripts/e3_i102.py` | E3, corredor B do armazém: `experiments/results/E2/e3_corredor_b.csv`, `docs/evidencias/I10.2/e3_corredor_b.md` e quatro figuras `e3_*.png` |
 
+## E4, E5 e contramão por tipo de par (I10.3)
+
+- **E4 (sensibilidade a λ):** o método completo com λ ∈ {0,5; 1; 2; 4; 8}, nos dois
+  campos, nos 12 pares entre estações e nos 400 aleatórios. O original roda junto, como
+  base do comprimento extra.
+  - `experiments/scripts/e4_fields_i103.py` gera os campos em
+    `experiments/results/E4/fields/`: as regras do repositório, só com `weights.lam`
+    trocado, passam pelo gerador de sempre, que confere q < 1. O script também escreve
+    `experiments/config/E4.yaml`.
+  - Com λ = 2, o campo sai igual ao do repositório, byte a byte.
+- **E5 (heurística):** o Smac tem o parâmetro `directional_cost.scale_heuristic`.
+  - Padrão `true`: a heurística é C_min·distância.
+  - `false`: só a distância, como no original.
+  - A `smac2d_offline` aceita `--no-scale-heuristic`, e o executor, o método
+    `completo_sem_escala`.
+  - `experiments/config/E5.yaml` roda o completo (λ = 2) nas duas versões.
+- **Resumos:** `python3 experiments/scripts/summary_e4_e5_i103.py` grava
+  `docs/evidencias/I10.3/e4_lambda.md` e `e5_heuristica.md`. A coluna "Aprox." conta os
+  planos que pararam perto do objetivo pela regra de aproximação do Smac (P26).
+- **Contramão do E2 por tipo de par:** `python3 experiments/scripts/e2_contra_grupos_i103.py`
+  grava `docs/evidencias/I10.3/e2_contramao_grupos.md`, com todos os pares e só os pares
+  com início e objetivo fora de células com κ > 0,5.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

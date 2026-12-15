@@ -98,6 +98,8 @@ struct Smac2DParams
   // Custo direcional (I6.2): directional_cost.enabled e directional_cost.field_file
   bool directional_cost_enabled{false};
   std::string directional_field_file;
+  // I10.3 (E5): directional_cost.scale_heuristic (false: heuristica so com a distancia)
+  bool directional_scale_heuristic{true};
 
   // Le planner_server.ros__parameters.<planner_id> de um arquivo de parametros do Nav2.
   static Smac2DParams from_nav2_yaml(const std::string & path, const std::string & planner_id)
@@ -124,6 +126,7 @@ struct Smac2DParams
     if (const YAML::Node d = n["directional_cost"]) {
       if (d["enabled"]) {p.directional_cost_enabled = d["enabled"].as<bool>();}
       if (d["field_file"]) {p.directional_field_file = d["field_file"].as<std::string>();}
+      if (d["scale_heuristic"]) {p.directional_scale_heuristic = d["scale_heuristic"].as<bool>();}
     }
     if (const YAML::Node s = n["smoother"]) {
       if (s["tolerance"]) {p.smoother_tolerance = s["tolerance"].as<double>();}
@@ -236,7 +239,8 @@ public:
         throw std::runtime_error("directional_cost: o campo tem a grade do costmap; nao use downsample_costmap");
       }
       directional_field_ = nav2_smac_planner::loadDirectionalField(p_.directional_field_file);
-      heuristic_scale_ = nav2_smac_planner::directionalHeuristicScale(*directional_field_);
+      heuristic_scale_ = p_.directional_scale_heuristic ?
+        nav2_smac_planner::directionalHeuristicScale(*directional_field_) : 1.0f;
     }
   }
 

@@ -1,0 +1,21 @@
+# GERADO por experiments/scripts/e4_fields_i103.py. Experimento E4 (sensibilidade a lambda):
+# metodo completo nos campos com lambda em 0.5, 1, 2, 4, 8 (o original roda junto, como base do comprimento extra).
+experiment: E4
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse_lam0p5: experiments/results/E4/fields/field_warehouse_lam0p5.yaml
+  warehouse_lam1: experiments/results/E4/fields/field_warehouse_lam1.yaml
+  warehouse_lam2: experiments/results/E4/fields/field_warehouse_lam2.yaml
+  warehouse_lam4: experiments/results/E4/fields/field_warehouse_lam4.yaml
+  warehouse_lam8: experiments/results/E4/fields/field_warehouse_lam8.yaml
+  ring_lam0p5: experiments/results/E4/fields/field_ring_lam0p5.yaml
+  ring_lam1: experiments/results/E4/fields/field_ring_lam1.yaml
+  ring_lam2: experiments/results/E4/fields/field_ring_lam2.yaml
+  ring_lam4: experiments/results/E4/fields/field_ring_lam4.yaml
+  ring_lam8: experiments/results/E4/fields/field_ring_lam8.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  random_400: experiments/pairs/random_200_ida_volta.csv
+methods: [original, completo]

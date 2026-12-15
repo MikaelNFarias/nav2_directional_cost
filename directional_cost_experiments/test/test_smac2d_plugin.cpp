@@ -2,7 +2,8 @@
 // parametros directional_cost.enabled / .field_file no no, configure e createPlan.
 // - grade do campo diferente da do costmap: o plano falha (conferida a cada plano, I6.4);
 // - campo nulo ligado: plano identico ao do plugin desligado;
-// - cleanup desliga o custo direcional (Node2D::directional_field volta a nullptr).
+// - cleanup desliga o custo direcional (Node2D::directional_field volta a nullptr);
+// - directional_cost.scale_heuristic (I10.3): C_min (padrao) ou 1.
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -113,5 +114,39 @@ TEST(Smac2DPlugin, CampoNuloDaOMesmoPlano)
   for (std::size_t k = 0; k < off.poses.size(); ++k) {
     EXPECT_EQ(on.poses[k].pose.position.x, off.poses[k].pose.position.x) << k;
     EXPECT_EQ(on.poses[k].pose.position.y, off.poses[k].pose.position.y) << k;
+  }
+}
+
+// I10.3 (E5): directional_cost.scale_heuristic (padrao true) escala a heuristica por C_min;
+// false deixa so a distancia (fator 1), como no original.
+TEST(Smac2DPlugin, ScaleHeuristic)
+{
+  const std::string field = std::string(REPO_DIR) + "/directional_cost_bringup/config/field_warehouse.yaml";
+  const float c_min = nav2_smac_planner::directionalHeuristicScale(
+    *nav2_smac_planner::loadDirectionalField(field));
+  ASSERT_LT(c_min, 0.8f);
+  auto costmap = make_costmap("costmap_escala", 15.0, 8.0);
+  for (int k = 0; k < 3; ++k) {
+    auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("smac_escala_" + std::to_string(k));
+    node->declare_parameter("GridBased.directional_cost.enabled", true);
+    node->declare_parameter("GridBased.directional_cost.field_file", field);
+    node->declare_parameter("GridBased.cost_travel_multiplier", 2.0);
+    if (k > 0) {
+      node->declare_parameter("GridBased.directional_cost.scale_heuristic", k == 1);
+    }
+    nav2_smac_planner::SmacPlanner2D planner;
+    planner.configure(node, "GridBased", nullptr, costmap);
+    planner.activate();
+    geometry_msgs::msg::PoseStamped s, g;
+    s.pose.position.x = 1.0;
+    s.pose.position.y = 0.8;
+    s.pose.orientation.w = 1.0;
+    g.pose.position.x = 13.0;
+    g.pose.position.y = 6.3;
+    g.pose.orientation.w = 1.0;
+    EXPECT_GT(planner.createPlan(s, g).poses.size(), 100u);
+    EXPECT_EQ(nav2_smac_planner::Node2D::heuristic_scale, k == 2 ? 1.0f : c_min) << "caso " << k;
+    planner.deactivate();
+    planner.cleanup();
   }
 }

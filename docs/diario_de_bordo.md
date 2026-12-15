@@ -751,3 +751,34 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **O que foi feito:** nada (sem ajuste).
 - **Situação:** registrado como resultado do E3. Ver
   `docs/evidencias/I10.2/e3_corredor_b.md` e as figuras `e3_*.png`.
+
+## P26. Planos que param perto do objetivo pela regra de aproximação do Smac
+
+- **Data:** 2026-12-15 (I10.3)
+- **O que aconteceu:** no E5, a heurística sem escala dá um caminho bruto MAIS barato que
+  a heurística com C_min em 2 pares: R029 no armazém (−1,9 %) e R157 no anel (−0,7 %).
+  Isso não poderia acontecer com A* e heurística admissível. Nesses dois planos,
+  `goal_cost` é `nan` no `summary.csv` e o caminho termina uma célula antes do objetivo
+  (R029: (214, 16) em vez de (213, 16)). Procurando o mesmo sinal no resto:
+
+  | Experimento | Planos com `goal_cost = nan` | Onde |
+  |---|---|---|
+  | E2 (I10.2) | 5 | todos no congelado: armazém ψ = 0°, 180° e 225°; anel ψ = 315° |
+  | E4 | 39 | completo com λ = 4 (7) e λ = 8 (32) |
+  | E5 | 2 | sem a escala |
+
+  O resumo do I10.2 não separou esses 5 planos do E2.
+- **Causa:** é o comportamento do Smac original (`a_star.cpp`, `createPath`). Quando a
+  busca já viu um nó a menos de `tolerance` (0,125 m) do objetivo, ela conta as
+  expansões seguintes. Depois de `max_on_approach_iterations` (1000) sem chegar ao
+  objetivo, ela devolve o caminho até o nó mais próximo. Isso acontece quando chegar à
+  célula do objetivo custa muito mais que parar ao lado: no congelado, com λ alto, ou
+  sem a escala, em que a busca chega perto antes de explorar o resto. O plano fica
+  `ok = 1`, mas mais curto e mais barato que um que chega ao objetivo.
+- **O que foi feito:** nada no Smac nem nos parâmetros (sem ajuste). Os resumos do E4 e
+  do E5 contam esses planos (coluna "Aprox.") e o E5 explica que os "melhores" sem a
+  escala são exatamente esses.
+- **Situação:** registrado. Afeta pouco as somas (5 de 2568 planos no E2; 39 de 8240 no
+  E4; 2 de 1648 no E5). Se for preciso eliminar, as opções são aumentar
+  `max_on_approach_iterations` ou zerar `tolerance` nos experimentos offline; as duas
+  mudam a configuração e ficam para decisão.

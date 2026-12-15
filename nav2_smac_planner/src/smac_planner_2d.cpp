@@ -98,6 +98,10 @@ void SmacPlanner2D::configure(
   nav2_util::declare_parameter_if_not_declared(
     node, name + ".directional_cost.field_file", rclcpp::ParameterValue(std::string("")));
   node->get_parameter(name + ".directional_cost.field_file", _directional_field_file);
+  // I10.3 (E5): heuristica x C_min (padrao) ou so a distancia, como o original
+  nav2_util::declare_parameter_if_not_declared(
+    node, name + ".directional_cost.scale_heuristic", rclcpp::ParameterValue(true));
+  node->get_parameter(name + ".directional_cost.scale_heuristic", _directional_scale_heuristic);
   _directional_field.reset();
   _directional_heuristic_scale = 1.0f;
   if (_directional_cost_enabled) {
@@ -112,10 +116,12 @@ void SmacPlanner2D::configure(
       RCLCPP_FATAL(_logger, "%s: %s", name.c_str(), e.what());
       throw;
     }
-    _directional_heuristic_scale = directionalHeuristicScale(*_directional_field);
+    _directional_heuristic_scale =
+      _directional_scale_heuristic ? directionalHeuristicScale(*_directional_field) : 1.0f;
     RCLCPP_INFO(
-      _logger, "%s: custo direcional LIGADO com o campo %s (heuristica x %.9g = C_min)",
-      name.c_str(), _directional_field_file.c_str(), _directional_heuristic_scale);
+      _logger, "%s: custo direcional LIGADO com o campo %s (heuristica x %.9g%s)",
+      name.c_str(), _directional_field_file.c_str(), _directional_heuristic_scale,
+      _directional_scale_heuristic ? " = C_min" : ", sem escala: so a distancia (scale_heuristic = false)");
   } else {
     RCLCPP_INFO(_logger, "%s: custo direcional desligado", name.c_str());
   }

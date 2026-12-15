@@ -116,6 +116,7 @@ protected:
   std::string _directional_field_file;
   std::shared_ptr<const directional_cost_cpp::DirectionalField> _directional_field;
   float _directional_heuristic_scale{1.0f};
+  bool _directional_scale_heuristic{true};
   bool _allow_unknown;
   int _max_iterations;
   int _max_on_approach_iterations;

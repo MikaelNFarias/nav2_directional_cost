@@ -1,0 +1,82 @@
+# GERADO por experiments/scripts/e4_fields_i103.py: copia de rules_warehouse.yaml com weights.lam = 0.5 (E4)
+# Regras de custo direcional do armazem (Secao 4.6 do TCC).
+#
+# Formato (versao 1), lido por directional_cost_core.rules.load_rules:
+#
+#   version: 1
+#   spec: <arquivo da especificacao do mundo, relativo a este arquivo>
+#   weights:            pesos globais
+#     w:                peso do mapa de custo no custo de base, c0 = 1 + w m / 252 (>= 0)
+#     lam:              peso global da assimetria dos corredores (> 0)
+#   ramp_params:        parametros da metrica da rampa (RampParams; valores estipulados)
+#   transitions:
+#     beta:             largura da transicao nas bordas dos corredores, em metros (> 0)
+#     beta_c:           largura da transicao na linha central dos corredores de mao
+#                       dupla, em metros (> 0)
+#   centerline_penalty: penalidade da linha central dos corredores de mao dupla (I6.5),
+#                       c0' = c0 (1 + gamma b(d)), b(d) = cos^2(pi d / (2 w)) para d < w,
+#                       d = distancia a linha central (segmento p0-p1); vale para todas
+#                       as regras de mao dupla
+#     gamma:            >= 0 (padrao 0.5; 0 desliga)
+#     w:                meia-largura da faixa penalizada, em metros (> 0, padrao 0.3)
+#   corridors:          lista de corredores retos
+#     - name:           nome (unico)
+#       type:           mao_unica | mao_dupla
+#       points:         [[x0, y0], [x1, y1]]: linha central, do inicio ao fim.
+#                       mao_unica: o sentido permitido e o de p0 para p1.
+#                       mao_dupla: quem anda de p0 para p1 mantem a direita.
+#       width:          largura total do corredor, em metros
+#       kappa0:         intensidade maxima, em (0, 1] (padrao 1.0)
+#   ramps:              lista de rampas
+#     - name:           nome de uma rampa da especificacao; a posicao e a inclinacao
+#                       vem do perfil dela (I3.2)
+#
+# Coordenadas em metros, no referencial do mapa (o mesmo da especificacao).
+
+version: 1
+spec: ../../../../directional_cost_bringup/config/warehouse_spec.yaml
+
+weights:
+  w: 2.0          # igual ao cost_travel_multiplier do Smac (nav2_params_burger.yaml)
+  lam: 0.5        # ESCOLHA PROVISORIA: rever nos experimentos
+
+# Valores padrao de RampParams, estipulados para o TurtleBot3 Burger (nao medidos).
+# Sem C_rr (desde o I6.0): a resistencia ao rolamento ja esta no "1" do custo de base c0,
+# porque a energia de rolamento por metro horizontal e a mesma em qualquer inclinacao.
+# Assim c_b = c0, e sem corredor e sem rampa o custo e exatamente c0 em qualquer direcao.
+ramp_params:
+  phi_lim_deg: 15.0
+  eps: 4.0
+  delta_max: 8.0
+  rho_f: 10.0
+  rho_l: 20.0
+
+transitions:
+  beta: 0.3
+  beta_c: 0.3
+
+# I6.5 (decisao do P17); campos gerados com ele desde o I6.6.
+centerline_penalty:
+  gamma: 0.5
+  w: 0.3
+
+corridors:
+  - name: A                         # warehouse_spec: x 3-11, y 0.1-1.5
+    type: mao_unica
+    points: [[3.0, 0.8], [11.0, 0.8]]   # sentido +x
+    width: 1.4
+    kappa0: 1.0
+  - name: B                         # warehouse_spec: x 3-11, y 3.0-5.0
+    type: mao_dupla
+    points: [[3.0, 4.0], [11.0, 4.0]]   # linha central y = 4.0; +x ao sul, -x ao norte
+    width: 2.0
+    kappa0: 1.0
+  - name: C                         # warehouse_spec: x 3-11, y 6.5-7.9
+    type: mao_unica
+    points: [[11.0, 7.2], [3.0, 7.2]]   # sentido -x
+    width: 1.4
+    kappa0: 1.0
+
+ramps:
+  - name: bump_C
+  - name: ramp_east

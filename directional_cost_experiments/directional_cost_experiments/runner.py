@@ -13,6 +13,8 @@ Metodos:
 - original: Smac sem custo direcional (--no-directional); nao depende do campo, roda uma
   vez por conjunto de pares e e medido em cada campo;
 - completo: Smac com o custo direcional do campo (--directional-field);
+- completo_sem_escala (I10.3, E5): como o completo, mas com a heuristica so com a
+  distancia (--no-scale-heuristic, directional_cost.scale_heuristic = false);
 - congelado: Smac original sobre o costmap congelado (--frozen-heading). Rumo principal
   (psi_source = primeiro_passo_completo): a direcao do primeiro passo do caminho bruto do
   plano completo do mesmo par (multiplo de 45 graus); sensibilidade (psi_source =
@@ -38,7 +40,7 @@ import yaml
 from directional_cost_core.directional_field import load_field
 from directional_cost_experiments import metrics as M
 
-METHODS = ('original', 'completo', 'congelado')
+METHODS = ('original', 'completo', 'congelado', 'completo_sem_escala')
 PSI_PRINCIPAL = 'primeiro_passo_completo'
 PSI_SENS = 'sensibilidade'
 TIME_COLUMNS = ('search_ms', 'total_ms')
@@ -129,6 +131,10 @@ class Runner:
                 d = self.smac(pairs_csv, os.path.join(base, fname, 'completo'), ['--directional-field', fyaml])
                 if 'completo' in methods:
                     runs[(fname, 'completo', '', None)] = {p['name']: d for p in pairs}
+            if 'completo_sem_escala' in methods:       # E5 (I10.3): heuristica so com a distancia
+                d = self.smac(pairs_csv, os.path.join(base, fname, 'completo_sem_escala'),
+                              ['--directional-field', fyaml, '--no-scale-heuristic'])
+                runs[(fname, 'completo_sem_escala', '', None)] = {p['name']: d for p in pairs}
             if 'congelado' not in methods:
                 continue
             # rumo principal: primeiro passo do caminho bruto do plano completo

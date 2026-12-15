@@ -26,6 +26,8 @@
 //   frozen_cost.csv          : comprimento e custo do plano no campo completo (edge_cost,
 //                              celula de destino, c0 do costmap ORIGINAL).
 // Com --reference, directional.csv compara do mesmo jeito o plano congelado com a referencia.
+// --no-scale-heuristic (I10.3, E5): com o custo direcional ligado, heuristica so com a
+// distancia, sem o fator C_min (directional_cost.scale_heuristic = false).
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -149,7 +151,7 @@ int usage()
 {
   std::cerr << "uso: smac2d_offline --costmap <yaml> --params <nav2_params.yaml> --pairs <csv> --out <dir>"
     " [--planner-id GridBased] [--directional-field <campo.yaml> | --no-directional]"
-    " [--reference <dir>] [--frozen-heading <graus>]\n";
+    " [--reference <dir>] [--frozen-heading <graus>] [--no-scale-heuristic]\n";
   return 2;
 }
 
@@ -161,11 +163,16 @@ int main(int argc, char ** argv)
   bool no_directional = false;
   std::string reference_dir;
   bool frozen = false;
+  bool no_scale_heuristic = false;
   double frozen_deg = 0.0;
   for (int k = 1; k < argc; ++k) {
     const std::string a = argv[k];
     if (a == "--no-directional") {
       no_directional = true;
+      continue;
+    }
+    if (a == "--no-scale-heuristic") {
+      no_scale_heuristic = true;
       continue;
     }
     if (k + 1 >= argc) {
@@ -205,6 +212,9 @@ int main(int argc, char ** argv)
     }
     if (no_directional) {
       params.directional_cost_enabled = false;
+    }
+    if (no_scale_heuristic) {
+      params.directional_scale_heuristic = false;
     }
     const auto pairs = read_pairs(pairs_csv);
     mkdirs(out_dir);
@@ -271,7 +281,8 @@ int main(int argc, char ** argv)
     smooth(out_dir + "/smoothed.csv");
     const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline: costmap " +
       costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv +
-      ", custo direcional " + (planner.directional() ? "LIGADO (" + params.directional_field_file + ")" :
+      ", custo direcional " + (planner.directional() ? "LIGADO (" + params.directional_field_file +
+      (params.directional_scale_heuristic ? std::string() : std::string(", heuristica SEM escala")) + ")" :
       std::string("desligado")) +
       (frozen ? "; costmap CONGELADO em psi = " + fmt("%.17g", frozen_deg) + " graus com o campo " +
       params.directional_field_file : std::string()) + "\n";
