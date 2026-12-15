@@ -21,13 +21,14 @@ import numpy as np
 import yaml
 
 from directional_cost_core.combined import combined_metric
+from directional_cost_core.cost import randers_cost
 from directional_cost_core.field import Grid, corridor_field
 from directional_cost_core.metric import asymmetry_ratio, cost_lower_bound
 from directional_cost_core.ramp import RampParams
 from directional_cost_core.ramp_profile import load_ramp_profiles, ramp_slope_field
 
 __all__ = ['DirectionalField', 'ValidationReport', 'build_field', 'validate_field',
-           'free_mask_from_map', 'read_pgm', 'save_field', 'load_field',
+           'free_mask_from_map', 'read_pgm', 'save_field', 'load_field', 'edge_cost',
            'CHANNELS', 'FIELD_FORMAT_VERSION']
 
 CHANNELS = ('kappa_e_x', 'kappa_e_y', 'dh_dx', 'dh_dy', 'steep')
@@ -249,3 +250,25 @@ def load_field(yaml_path):
                             ramp_params=RampParams(**meta['ramp_params']),
                             beta=float(tr.get('beta', 0.3)), beta_c=float(tr.get('beta_c', 0.3)),
                             sources=dict(meta.get('sources') or {}), validation=meta.get('validation'))
+
+
+# --- custo de um trecho ---------------------------------------------------------------------
+
+def edge_cost(fld, c0, x0, y0, x1, y1):
+    """Custo de ir de (x0, y0) a (x1, y1): comprimento * C(ponto medio, direcao do trecho)
+    (custo discreto, Secao 4.1), com a metrica combinada da celula do ponto medio e custo
+    de base c0. Fora da grade o campo e zero. Mesma definicao de edge_cost em
+    directional_cost_cpp/field.hpp."""
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy)
+    if length <= 0.0:
+        return 0.0
+    g = fld.grid
+    i = math.floor((0.5 * (x0 + x1) - g.origin_x) / g.resolution)
+    j = math.floor((0.5 * (y0 + y1) - g.origin_y) / g.resolution)
+    if 0 <= i < g.width and 0 <= j < g.height:
+        grad, kappa, e = fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i]
+    else:
+        grad, kappa, e = np.zeros(2), 0.0, np.zeros(2)
+    M, omega = combined_metric(c0, grad, kappa, e, fld.lam, fld.ramp_params)
+    return length * float(randers_cost(M, omega, np.array([dx, dy]) / length))

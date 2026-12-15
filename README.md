@@ -38,6 +38,15 @@ colcon test --packages-select directional_cost_cpp
 colcon test-result --verbose --test-result-base build/directional_cost_cpp
 ```
 
+O teste `Golden` compara o C++ com o núcleo Python em 20 000 casos: 10 000 casos
+aleatórios da métrica combinada e 10 000 arestas sobre o `field_warehouse`. As
+referências ficam em `directional_cost_cpp/test/data/` e são geradas com semente fixa.
+Depois de mudar o núcleo ou o campo, gere de novo:
+
+```bash
+python3 directional_cost_core/scripts/make_golden.py
+```
+
 Para usar em outro pacote: `find_package(directional_cost_cpp REQUIRED)` e
 `target_link_libraries(alvo directional_cost_cpp::directional_cost_cpp)`.
 

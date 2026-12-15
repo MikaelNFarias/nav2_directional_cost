@@ -6,8 +6,9 @@ import pytest
 import yaml
 
 from directional_cost_core.combined import combined_metric
-from directional_cost_core.directional_field import (CHANNELS, build_field, free_mask_from_map,
-                                                     load_field, save_field, validate_field)
+from directional_cost_core.directional_field import (CHANNELS, build_field, edge_cost,
+                                                     free_mask_from_map, load_field, save_field,
+                                                     validate_field)
 from directional_cost_core.field import Grid, corridor_field
 from directional_cost_core.metric import asymmetry_ratio, cost_lower_bound
 from directional_cost_core.ramp import RampParams
@@ -179,3 +180,19 @@ def test_sem_rampas_nas_regras(tmp_path):
     assert report.q_max == pytest.approx(0.5)
     assert report.C_min == pytest.approx(1.08)
     assert math.isfinite(report.C_min)
+
+
+def test_edge_cost(fld):
+    cb = 1.0 + 4.0 * 0.02
+    # corredor U (+x, kappa = 1 no miolo, y = 1.85), fora da rampa r1 (x de 1.5 a 4.5)
+    assert edge_cost(fld, 1.0, 0.5, 1.85, 0.9, 1.85) == pytest.approx(0.4 * cb)
+    assert edge_cost(fld, 1.0, 0.9, 1.85, 0.5, 1.85) == pytest.approx(0.4 * cb * 3)
+    # fora da grade: so c_b
+    assert edge_cost(fld, 2.0, -5.0, -5.0, -5.0, -4.5) == pytest.approx(0.5 * 2.08)
+    assert edge_cost(fld, 1.0, 1.0, 1.0, 1.0, 1.0) == 0.0
+    # igual ao custo da metrica do ponto medio
+    x0, y0, x1, y1 = 2.0, 1.6, 2.3, 2.0
+    j, i = int((1.8 - 0.5) / 0.05), int((2.15 + 1.0) / 0.05)
+    M, w = combined_metric(1.3, fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i], 2.0, RampParams())
+    from directional_cost_core.cost import randers_cost
+    assert edge_cost(fld, 1.3, x0, y0, x1, y1) == pytest.approx(randers_cost(M, w, [0.3, 0.4]), abs=1e-14)
