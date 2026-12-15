@@ -782,3 +782,59 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   E4; 2 de 1648 no E5). Se for preciso eliminar, as opções são aumentar
   `max_on_approach_iterations` ou zerar `tolerance` nos experimentos offline; as duas
   mudam a configuração e ficam para decisão.
+
+## P27. A variante "só energia" quase não muda a escolha das rampas, mas enfraquece a heurística
+
+- **Data:** 2026-12-15 (I10.4)
+- **O que aconteceu:** sem o risco (δ_max = ρ_f = ρ_l = 0, ε = 4), o gerador aceitou os
+  dois campos.
+  - O q máximo sobe de 0,637 para 0,853. O C_min cai de 0,736 para 0,295, na descida
+    de 10° da lombada (x, y = 6,525, 6,575): descer passa a ser muito barato.
+  - No E6, o número de planos que usam a rampa leste e a lombada fica igual ou quase
+    igual ao do padrão (armazém: 23 e 51 nos 400 pares, nas duas variantes; anel: 26 → 27
+    e 57 → 57).
+  - O comprimento sobre inclinação também quase não muda.
+  - Mas os nós expandidos sobem de 6473 para 11105 (mediana, armazém) e de 6262 para
+    10758 (anel), porque a heurística é escalada pelo C_min. Os caminhos brutos diferem
+    em 316 de 400 pares no armazém e em 276 de 400 no anel.
+- **Causa:** fora das rampas, os dois campos são iguais. Dos planos que não usam célula
+  inclinada em nenhuma das variantes, quase todos têm o mesmo custo nas duas: 328 de 330
+  no armazém e 320 de 321 no anel. São caminhos diferentes de mesmo custo, escolhidos
+  pela ordem da busca, que muda com a heurística. As rampas do mundo são baixas
+  (h = 0,10 m, 5° a 10°). Com ε = 4, a energia sozinha já faz a subida de 10° custar
+  bem mais que a descida. O risco acrescenta pouco perto do custo de desviar por outro
+  corredor.
+- **O que foi feito:** nada (sem ajuste). Ver `docs/evidencias/I10.4/e6_rampas.md`.
+- **Situação:** registrado. O custo de usar "só energia" é de cerca de 1,7× nos nós
+  (C_min menor).
+
+## P28. Ida e volta na rampa, e o E7 com poucos pares aleatórios
+
+- **Data:** 2026-12-15 (I10.4)
+- **O que aconteceu:**
+  - **Ida e volta na rampa leste (inclinação constante de 6°):** nos 400 pares, nos
+    pares em que a ida e a volta usam a rampa (11 no armazém, 9 no anel), nenhum usa
+    exatamente as mesmas células. A distância de Hausdorff entre as partes sobre a rampa
+    tem mediana de 0,07 m (uma ou duas células), com máximo de 2,7 m (outra posição na
+    rampa). O custo das partes sobre a rampa difere entre ida e volta (mediana de 0,18 a
+    0,26). A previsão da Seção 4.5 ("mesmo trajeto, custos diferentes") vale
+    aproximadamente, a uma ou duas células, mas não exatamente.
+  - **Ida e volta na lombada:** é assimétrica, como esperado.
+    - No sentido −x (a favor da seta), o plano passa pela lombada. No sentido +x, ele sai
+      do corredor C. Por exemplo, S2 → S4 desvia pelo B (16,36 m, custo 17,12) e S4 → S2
+      passa pela lombada (13,00 m, custo 13,18).
+    - Ainda assim, em 18 pares em cada campo a ida e a volta usam a lombada. Em todos eles
+      o início ou o objetivo está sobre a própria lombada (x 6,0-9,2 no corredor C).
+  - **E7:** só 2 dos 400 pares aleatórios têm início e objetivo no corredor C, e em
+    nenhum dos dois a lombada fica entre eles. Os pares aleatórios saem de células com
+    custo 0 no costmap, e o corredor C (1,4 m, com inflação) tem poucas. O E7 fica, na
+    prática, com S2 ↔ S4.
+- **Causa:**
+  - **Células diferentes na rampa:** o custo da rampa depende da direção (subida e
+    descida). Os caminhos bruto de ida e de volta são ótimos em problemas diferentes;
+    a busca escolhe entre células vizinhas de custo quase igual.
+  - **Poucos aleatórios no C:** é efeito do sorteio de pares (`make_pairs.py`), não do
+    planejador.
+- **O que foi feito:** nada (sem ajuste e sem sortear pares novos).
+- **Situação:** registrado. Se o E7 precisar de mais casos, sortear pares dentro do
+  corredor C é uma decisão de desenho do experimento.

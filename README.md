@@ -616,6 +616,37 @@ caminhos da referência do I6.1 (original) e do I6.6 (completo).
   grava `docs/evidencias/I10.3/e2_contramao_grupos.md`, com todos os pares e só os pares
   com início e objetivo fora de células com κ > 0,5.
 
+## E6 e E7: rampa e lombada (I10.4)
+
+- **E6:** o método completo (λ = 2) com os campos padrão e com as variantes "só energia",
+  nos pares do E2.
+  - As variantes têm δ_max = ρ_f = ρ_l = 0, com ε = 4 mantido.
+  - `experiments/scripts/e6_fields_i104.py` gera as variantes em
+    `experiments/results/E6/fields/` e escreve `experiments/config/E6.yaml`.
+- **E7:** o corredor C com a lombada, no armazém padrão, a partir das mesmas execuções.
+- **Análise:** `python3 experiments/scripts/e6_e7_i104.py` grava
+  `experiments/results/E6/e6_rampas.csv`, `e7_corredor_c.csv` e
+  `docs/evidencias/I10.4/` (tabelas e as figuras `e7_S4S2.png` e `e7_S2S4.png`).
+
+### Saídas brutas fora do Git
+
+A partir do I10.4, o Git guarda só os `metrics.csv`, as configurações, os campos e os
+resumos. As saídas brutas da `smac2d_offline` (`experiments/results/E6/runs/` em diante)
+estão no `.gitignore`; as do E2, E4 e E5 continuam no repositório. Para regerar (da raiz
+do repositório, com o workspace carregado):
+
+```bash
+python3 experiments/scripts/e6_fields_i104.py
+```
+
+```bash
+ros2 run directional_cost_experiments run_experiment experiments/config/E6.yaml
+```
+
+O `run_experiment` regera também o `metrics.csv`, que sai idêntico, exceto as colunas
+de tempo. O mesmo comando serve para E2, E4 e E5, com a configuração de cada um; o E4
+precisa antes de `python3 experiments/scripts/e4_fields_i103.py`.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

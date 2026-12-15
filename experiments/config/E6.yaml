@@ -1,0 +1,16 @@
+# GERADO por experiments/scripts/e6_fields_i104.py. Experimento E6 (rampa: so energia x energia
+# + risco): metodo completo, lambda = 2, campos padrao do repositorio e as variantes "so energia"
+# (delta_max = rho_f = rho_l = 0). Mesmos pares do E2.
+experiment: E6
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse: directional_cost_bringup/config/field_warehouse.yaml
+  ring: directional_cost_bringup/config/field_ring.yaml
+  warehouse_so_energia: experiments/results/E6/fields/field_warehouse_so_energia.yaml
+  ring_so_energia: experiments/results/E6/fields/field_ring_so_energia.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  random_400: experiments/pairs/random_200_ida_volta.csv
+methods: [completo]
