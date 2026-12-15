@@ -347,9 +347,12 @@ Com `enabled: true`:
   do bloco `validation` do `.yaml`. Ele falha, com a mensagem no log (`FATAL`), quando:
   - o arquivo não carrega;
   - falta o `C_min`, ou ele está fora de (0, 1];
-  - a grade não é a do costmap: tamanho, origem, ou resolução comparada em float32,
-    como o `Costmap2D` a guarda (P13);
   - `downsample_costmap` está ligado.
+- **Grade.** O `createPlan` confere a grade a cada plano (desde o I6.4, P15), no
+  costmap que o plano usa: tamanho, origem, e resolução comparada em float32, como o
+  `Costmap2D` a guarda (P13). Se a grade não bate, o plano falha com a mensagem no log
+  (`ERROR`); o Smac nunca planeja sem o campo. No `configure`, o costmap global ainda
+  não tem o tamanho do mapa.
 - **Custo do passo.** `Node2D::getTraversalCost` devolve L·C(u), com:
   - L = 1 ou √2, como no original;
   - u, a direção do passo;
@@ -379,7 +382,16 @@ Testes (`colcon test --packages-select directional_cost_experiments`):
 |---|---|
 | `test_smac2d_reference` (a) | Com o custo desligado, os 212 planos do I6.1 saem idênticos bit a bit. |
 | `test_smac2d_reference` (b) | Ligado com o campo nulo `experiments/data/field_empty` (regras `rules_empty.yaml`: κ = 0, ∇h = 0, C_min = 1), os 212 planos têm os mesmos caminhos, os mesmos nós expandidos e o custo final a 1e-9. |
-| `test_smac2d_plugin` | Pelo plugin, com os parâmetros no nó: a grade errada falha no `configure`, o campo nulo dá o mesmo plano que o desligado, e o `cleanup` desliga o custo. |
+| `test_smac2d_plugin` | Pelo plugin, com os parâmetros no nó: a grade errada faz o plano falhar e, depois de o costmap ganhar a grade do campo, o mesmo plugin planeja; o campo nulo dá o mesmo plano que o desligado; e o `cleanup` desliga o custo. |
+
+Na simulação, `directional_cost:=true` liga o custo direcional do `GridBased` com o
+`field_file` do launch, o mesmo do `field_visualizer`:
+
+```bash
+ros2 launch directional_cost_bringup simulation.launch.py planning_mode:=true \
+  directional_cost:=true show_field:=true \
+  field_file:=$(ros2 pkg prefix directional_cost_bringup)/share/directional_cost_bringup/config/field_ring.yaml
+```
 
 ## Primeiros planos com campo (I6.3)
 

@@ -171,21 +171,28 @@ TEST(Smac2DCampoNulo, ParesAleatorios200) {check_set("random_200", true);}
 
 TEST(Smac2DCampoNulo, GradeDiferenteEhRecusada)
 {
-  // campo do armazem (300 x 160) sobre um costmap com outra grade: erro claro no configure
-  nav2_costmap_2d::Costmap2D other(200, 160, 0.05, 0.0, 0.0, 0);
+  // campo nulo (300 x 160) sobre um costmap com outra grade: a grade e conferida a cada
+  // plano (I6.4, P15); o plano falha com mensagem clara, sem planejar sem o campo
   auto params = planning_params(true);
-  try {
-    dce::Smac2DOffline planner(&other, params);
-    FAIL() << "a grade diferente deveria ser recusada";
-  } catch (const std::runtime_error & e) {
-    EXPECT_NE(std::string(e.what()).find("nao e a do costmap"), std::string::npos) << e.what();
-  }
+  nav2_costmap_2d::Costmap2D other(200, 160, 0.05, 0.0, 0.0, 0);
+  dce::Smac2DOffline p_other(&other, params);
+  dce::PlanResult r = p_other.plan(1.0, 0.8, 9.0, 0.8);
+  EXPECT_FALSE(r.ok);
+  EXPECT_NE(r.error.find("nao e a do costmap"), std::string::npos) << r.error;
+  EXPECT_TRUE(r.cells.empty());
+  // a grade muda depois de construido (como o costmap global quando o mapa chega): o
+  // proximo plano ja usa a grade nova
+  other.resizeMap(300, 160, 0.05, 0.0, 0.0);
+  r = p_other.plan(1.0, 0.8, 9.0, 0.8);
+  EXPECT_TRUE(r.ok) << r.error;
   // mesma grade, mas resolucao 0.05 em double (o Costmap2D do mapa usa a de float32):
   // aceita, porque a comparacao e em float32 (P13)
   nav2_costmap_2d::Costmap2D same(300, 160, 0.05, 0.0, 0.0, 0);
-  EXPECT_NO_THROW(dce::Smac2DOffline(&same, params));
+  EXPECT_TRUE(dce::Smac2DOffline(&same, params).plan(1.0, 0.8, 9.0, 0.8).ok);
   nav2_costmap_2d::Costmap2D coarse(300, 160, 0.1, 0.0, 0.0, 0);
-  EXPECT_THROW(dce::Smac2DOffline(&coarse, params), std::runtime_error);
+  EXPECT_FALSE(dce::Smac2DOffline(&coarse, params).plan(1.0, 0.8, 9.0, 0.8).ok);
+  nav2_costmap_2d::Costmap2D shifted(300, 160, 0.05, 0.05, 0.0, 0);
+  EXPECT_FALSE(dce::Smac2DOffline(&shifted, params).plan(1.0, 0.8, 9.0, 0.8).ok);
 }
 
 TEST(Smac2DReference, S1S3IgualAoNav2DoI9c)

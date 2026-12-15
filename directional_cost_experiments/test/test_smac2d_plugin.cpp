@@ -1,6 +1,6 @@
 // Custo direcional pelo plugin SmacPlanner2D (I6.2), pela mesma via do planner_server:
 // parametros directional_cost.enabled / .field_file no no, configure e createPlan.
-// - grade do campo diferente da do costmap: configure falha com mensagem clara;
+// - grade do campo diferente da do costmap: o plano falha (conferida a cada plano, I6.4);
 // - campo nulo ligado: plano identico ao do plugin desligado;
 // - cleanup desliga o custo direcional (Node2D::directional_field volta a nullptr).
 #include <gtest/gtest.h>
@@ -67,19 +67,36 @@ nav_msgs::msg::Path plan_with(
 
 }  // namespace
 
-TEST(Smac2DPlugin, GradeDiferenteFalhaNoConfigure)
+TEST(Smac2DPlugin, GradeConferidaACadaPlano)
 {
-  auto costmap = make_costmap("costmap_errado", 10.0, 8.0);    // 200 x 160 celulas
-  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("smac_grade_errada");
+  // P15 (I6.4): como no Nav2, o costmap tem outra grade no configure (aqui 5 x 5 m = 100 x
+  // 100 celulas) e so depois ganha a do mapa. O configure carrega o campo sem conferir a
+  // grade; o createPlan confere a cada plano.
+  auto costmap = make_costmap("costmap_cresce", 5.0, 5.0);
+  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("smac_grade_cresce");
   node->declare_parameter("GridBased.directional_cost.enabled", true);
   node->declare_parameter("GridBased.directional_cost.field_file", kField);
   nav2_smac_planner::SmacPlanner2D planner;
-  try {
-    planner.configure(node, "GridBased", nullptr, costmap);
-    FAIL() << "configure deveria falhar";
-  } catch (const std::runtime_error & e) {
-    EXPECT_NE(std::string(e.what()).find("nao e a do costmap"), std::string::npos) << e.what();
-  }
+  ASSERT_NO_THROW(planner.configure(node, "GridBased", nullptr, costmap));
+  planner.activate();
+  geometry_msgs::msg::PoseStamped s, g;
+  s.pose.position.x = 1.0;
+  s.pose.position.y = 0.8;
+  s.pose.orientation.w = 1.0;
+  g.pose.position.x = 4.0;
+  g.pose.position.y = 3.0;
+  g.pose.orientation.w = 1.0;
+  // grade diferente: o plano falha (vazio), em vez de planejar sem o campo
+  EXPECT_TRUE(planner.createPlan(s, g).poses.empty());
+  // o costmap ganha a grade do campo (300 x 160): o mesmo plugin passa a planejar
+  costmap->getCostmap()->resizeMap(300, 160, 0.05, 0.0, 0.0);
+  const nav_msgs::msg::Path p = planner.createPlan(s, g);
+  EXPECT_GT(p.poses.size(), 10u);
+  EXPECT_NE(nav2_smac_planner::Node2D::directional_field, nullptr);
+  planner.deactivate();
+  planner.cleanup();
+
+  // ligado sem arquivo: falha no configure
   auto node2 = std::make_shared<rclcpp_lifecycle::LifecycleNode>("smac_sem_arquivo");
   node2->declare_parameter("GridBased.directional_cost.enabled", true);
   nav2_smac_planner::SmacPlanner2D planner2;

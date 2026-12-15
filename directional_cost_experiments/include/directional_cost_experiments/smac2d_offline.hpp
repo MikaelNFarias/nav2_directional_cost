@@ -235,7 +235,7 @@ public:
       if (p_.downsample_costmap && p_.downsampling_factor > 1) {
         throw std::runtime_error("directional_cost: o campo tem a grade do costmap; nao use downsample_costmap");
       }
-      directional_field_ = nav2_smac_planner::loadDirectionalField(p_.directional_field_file, *costmap_);
+      directional_field_ = nav2_smac_planner::loadDirectionalField(p_.directional_field_file);
       heuristic_scale_ = nav2_smac_planner::directionalHeuristicScale(*directional_field_);
     }
   }
@@ -254,6 +254,15 @@ public:
     PlanResult r;
     const clock::time_point a = clock::now();                                     // :198
     nav2_costmap_2d::Costmap2D * costmap = costmap_;                               // :203
+    if (directional_field_) {                                // grade conferida a cada plano (I6.4)
+      try {
+        nav2_smac_planner::checkDirectionalGrid(*directional_field_, *costmap);
+      } catch (const std::exception & e) {
+        r.error = e.what();
+        r.total_ms = std::chrono::duration<double, std::milli>(clock::now() - a).count();
+        return r;
+      }
+    }
     a_star_->setCollisionChecker(&collision_checker_);                            // :210
     nav2_smac_planner::setDirectionalCost(directional_field_.get(), heuristic_scale_);
 

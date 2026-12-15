@@ -21,12 +21,20 @@ namespace nav2_smac_planner
 {
 
 /**
- * @brief Carrega o campo direcional e confere que a grade e a do costmap (tamanho, origem
- * e resolucao, esta comparada em float32 como o Costmap2D a guarda) e que o .yaml traz
- * C_min em (0, 1]. Erro: std::runtime_error com a mensagem.
+ * @brief Carrega o campo direcional e confere que o .yaml traz C_min em (0, 1].
+ * Erro: std::runtime_error com a mensagem.
  */
 std::shared_ptr<const directional_cost_cpp::DirectionalField> loadDirectionalField(
-  const std::string & field_file, const nav2_costmap_2d::Costmap2D & costmap);
+  const std::string & field_file);
+
+/**
+ * @brief Confere que a grade do campo e a do costmap (tamanho, origem e resolucao, esta
+ * comparada em float32 como o Costmap2D a guarda). Chamada a cada plano (createPlan): no
+ * configure o costmap ainda pode nao ter o tamanho do mapa (P15). Erro: std::runtime_error
+ * com a mensagem.
+ */
+void checkDirectionalGrid(
+  const directional_cost_cpp::DirectionalField & field, const nav2_costmap_2d::Costmap2D & costmap);
 
 /**
  * @brief Fator da heuristica: C_min do campo, em float, arredondado para baixo

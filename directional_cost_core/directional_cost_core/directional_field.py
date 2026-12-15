@@ -222,6 +222,10 @@ def save_field(yaml_path, fld, bin_name=None):
     return bin_path
 
 
+# Folga para kappa > 1 na leitura do arquivo (arredondamento do float32, P16).
+KAPPA_READ_TOL = 1e-6
+
+
 def load_field(yaml_path):
     """Le o campo gravado por save_field."""
     with open(yaml_path) as f:
@@ -242,6 +246,14 @@ def load_field(yaml_path):
     e = np.zeros_like(v)
     nz = kappa > 0
     e[nz] = v[nz] / kappa[nz, None]
+    # kappa*e esta gravado em float32: com seta fora dos eixos, |kappa*e| pode passar de 1
+    # por arredondamento (1 + 3e-8 nos cantos do field_ring, P16). Aceita ate 1 + KAPPA_READ_TOL
+    # e satura em 1; acima disso, o arquivo esta errado.
+    if kappa.size and kappa.max() > 1.0 + KAPPA_READ_TOL:
+        j, i = np.unravel_index(np.argmax(kappa), kappa.shape)
+        raise ValueError(f'{yaml_path}: kappa = {kappa[j, i]!r} > 1 + {KAPPA_READ_TOL:g} na celula '
+                         f'(j, i) = ({j}, {i})')
+    kappa = np.minimum(kappa, 1.0)
     grid = Grid(float(meta['origin'][0]), float(meta['origin'][1]), float(meta['resolution']), W, H)
     tr = meta.get('transitions') or {}
     if 'C_rr' in (meta.get('ramp_params') or {}):

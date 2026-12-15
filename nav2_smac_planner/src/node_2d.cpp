@@ -118,7 +118,7 @@ float Node2D::getDirectionalTraversalCost(const NodePtr & child)
 }
 
 std::shared_ptr<const directional_cost_cpp::DirectionalField> loadDirectionalField(
-  const std::string & field_file, const nav2_costmap_2d::Costmap2D & costmap)
+  const std::string & field_file)
 {
   if (field_file.empty()) {
     throw std::runtime_error(
@@ -141,18 +141,24 @@ std::shared_ptr<const directional_cost_cpp::DirectionalField> loadDirectionalFie
             "directional_cost: C_min = " + std::to_string(field->C_min()) + " em " + field_file +
             "; deve estar em (0, 1] (fora do campo C = c0 >= 1)");
   }
+  return field;
+}
+
+void checkDirectionalGrid(
+  const directional_cost_cpp::DirectionalField & field, const nav2_costmap_2d::Costmap2D & costmap)
+{
   // Mesma grade do costmap: o campo e indexado pelo indice de celula do Smac. A resolucao
   // do Costmap2D vem do mapa em float32 (0.05 -> 0.05000000074505806, ver P13); compara-se
   // a resolucao do campo arredondada para float32.
   const unsigned int nx = costmap.getSizeInCellsX(), ny = costmap.getSizeInCellsY();
   const double res = costmap.getResolution();
   const double ox = costmap.getOriginX(), oy = costmap.getOriginY();
-  const bool same_size = field->width() == static_cast<int>(nx) &&
-    field->height() == static_cast<int>(ny);
-  const bool same_res = static_cast<float>(field->resolution()) == static_cast<float>(res);
+  const bool same_size = field.width() == static_cast<int>(nx) &&
+    field.height() == static_cast<int>(ny);
+  const bool same_res = static_cast<float>(field.resolution()) == static_cast<float>(res);
   const double tol = 1e-6 * res;
-  const bool same_origin = std::abs(field->origin_x() - ox) <= tol &&
-    std::abs(field->origin_y() - oy) <= tol;
+  const bool same_origin = std::abs(field.origin_x() - ox) <= tol &&
+    std::abs(field.origin_y() - oy) <= tol;
   if (!(same_size && same_res && same_origin)) {
     char msg[640];
     std::snprintf(
@@ -160,11 +166,10 @@ std::shared_ptr<const directional_cost_cpp::DirectionalField> loadDirectionalFie
       "directional_cost: a grade do campo %s nao e a do costmap: campo %d x %d celulas, "
       "resolucao %.17g, origem (%.9g, %.9g); costmap %u x %u celulas, resolucao %.17g, "
       "origem (%.9g, %.9g). Gere o campo sobre o mesmo mapa (e sem downsampling).",
-      field_file.c_str(), field->width(), field->height(), field->resolution(),
-      field->origin_x(), field->origin_y(), nx, ny, res, ox, oy);
+      field.path().c_str(), field.width(), field.height(), field.resolution(),
+      field.origin_x(), field.origin_y(), nx, ny, res, ox, oy);
     throw std::runtime_error(msg);
   }
-  return field;
 }
 
 float directionalHeuristicScale(const directional_cost_cpp::DirectionalField & field)

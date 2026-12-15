@@ -1,5 +1,6 @@
 """Testes do campo completo, da validacao e do arquivo do campo (Secao 4.6)."""
 import math
+import os
 
 import numpy as np
 import pytest
@@ -128,6 +129,40 @@ def test_ida_e_volta(tmp_path, fld):
     # gravar de novo o que foi lido da o mesmo arquivo
     save_field(str(tmp_path / 'de_novo.yaml'), back)
     assert (tmp_path / 'de_novo.bin').read_bytes() == (tmp_path / 'campo.bin').read_bytes()
+
+
+def _grava_kappa(tmp_path, fld, v):
+    """Grava fld e troca kappa*e da celula (j, i) = (10, 20) por v no .bin (float32)."""
+    save_field(str(tmp_path / 'k.yaml'), fld)
+    raw = np.fromfile(tmp_path / 'k.bin', dtype='<f4').reshape(GRID.height, GRID.width, len(CHANNELS))
+    raw[10, 20, 0:2] = np.asarray(v, dtype='<f4')
+    raw.tofile(tmp_path / 'k.bin')
+    return str(tmp_path / 'k.yaml')
+
+
+def test_kappa_um_pouco_acima_de_1_na_leitura_satura(tmp_path, fld):
+    """P16: |kappa*e| em float32 passa de 1 por ~3e-8 com seta fora dos eixos (cantos do anel)."""
+    v = np.array([0.9359725713729858, -0.3520730137825012], dtype='<f4')  # field_ring (8, 55): 1 + 3e-8
+    assert 1.0 < float(np.linalg.norm(v.astype(float))) < 1.0 + 1e-6
+    back = load_field(_grava_kappa(tmp_path, fld, v))
+    assert back.kappa[10, 20] == 1.0 and back.kappa.max() == 1.0
+    np.testing.assert_allclose(back.e[10, 20], v / np.linalg.norm(v.astype(float)), atol=1e-12)
+    validate_field(back)                                       # nao recusa mais
+
+
+def test_kappa_acima_da_folga_e_recusado(tmp_path, fld):
+    with pytest.raises(ValueError, match='kappa'):
+        load_field(_grava_kappa(tmp_path, fld, [1.0 + 1e-5, 0.0]))
+
+
+def test_field_ring_carrega_e_valida():
+    """O field_ring do repositorio (gerado no I3.4b, nao regenerado) carrega com kappa <= 1."""
+    path = os.path.join(os.path.dirname(__file__), '..', '..', 'directional_cost_bringup', 'config',
+                        'field_ring.yaml')
+    back = load_field(path)
+    assert back.kappa.max() == 1.0
+    report, _, _ = validate_field(back)
+    assert report.q_max < 1.0
 
 
 def test_campo_antigo_com_c_rr_e_recusado(tmp_path, fld):

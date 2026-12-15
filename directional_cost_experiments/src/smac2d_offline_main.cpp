@@ -19,6 +19,7 @@
 // de referencia avaliados no mesmo campo.
 #include <sys/stat.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -234,7 +235,9 @@ int main(int argc, char ** argv)
     int n_ok = 0;
     for (const auto & pr : pairs) {
       const dce::PlanResult r = planner.plan(pr.sx, pr.sy, pr.gx, pr.gy);
-      sum << pr.name << ',' << (r.ok ? 1 : 0) << ',' << r.error << ',' << r.start.i << ',' << r.start.j
+      std::string err = r.error;
+      std::replace(err.begin(), err.end(), ',', ';');
+      sum << pr.name << ',' << (r.ok ? 1 : 0) << ',' << err << ',' << r.start.i << ',' << r.start.j
           << ',' << r.goal.i << ',' << r.goal.j << ',' << r.cells.size() << ','
           << fmt("%.17g", r.length_raw_m) << ',' << fmt("%.17g", r.length_smoothed_m) << ','
           << fmt("%.9g", r.goal_cost) << ',' << fmt("%.9g", r.path_cost) << ',' << r.iterations << ','

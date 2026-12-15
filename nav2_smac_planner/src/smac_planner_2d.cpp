@@ -106,7 +106,8 @@ void SmacPlanner2D::configure(
         throw std::runtime_error(
                 "directional_cost: o campo tem a grade do costmap; nao use downsample_costmap");
       }
-      _directional_field = loadDirectionalField(_directional_field_file, *_costmap);
+      // A grade e conferida a cada plano, no createPlan (P15).
+      _directional_field = loadDirectionalField(_directional_field_file);
     } catch (const std::exception & e) {
       RCLCPP_FATAL(_logger, "%s: %s", name.c_str(), e.what());
       throw;
@@ -234,6 +235,19 @@ nav_msgs::msg::Path SmacPlanner2D::createPlan(
   if (_costmap_downsampler) {
     costmap = _costmap_downsampler->downsample(_downsampling_factor);
     _collision_checker.setCostmap(costmap);
+  }
+
+  // Custo direcional (TCC): o campo e indexado pelo indice de celula, entao a grade tem de
+  // ser a do costmap usado neste plano; se nao for, o plano falha (nunca planeja sem o
+  // campo em silencio). Conferida aqui, e nao no configure, porque o costmap so ganha o
+  // tamanho do mapa quando o mapa chega (P15).
+  if (_directional_field) {
+    try {
+      checkDirectionalGrid(*_directional_field, *costmap);
+    } catch (const std::exception & e) {
+      RCLCPP_ERROR(_logger, "%s: failed to create plan, %s", _name.c_str(), e.what());
+      return nav_msgs::msg::Path();
+    }
   }
 
   // Set collision checker and costmap information

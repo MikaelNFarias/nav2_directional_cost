@@ -30,10 +30,17 @@ def load_station(stations_file, name):
     return stations[name]
 
 
-def params_with_initial_pose(params_file, station):
-    """Copia o arquivo de parametros com a pose inicial do AMCL igual a estacao."""
+def params_with_initial_pose(params_file, station, directional_field=None):
+    """Copia o arquivo de parametros com a pose inicial do AMCL igual a estacao.
+
+    directional_field: se dado, liga o custo direcional do planejador GridBased
+    (directional_cost.enabled = true) com esse arquivo de campo.
+    """
     with open(params_file) as f:
         params = yaml.safe_load(f)
+    if directional_field:
+        grid = params['planner_server']['ros__parameters']['GridBased']
+        grid['directional_cost'] = {'enabled': True, 'field_file': directional_field}
     amcl = params.setdefault('amcl', {}).setdefault('ros__parameters', {})
     amcl['set_initial_pose'] = True
     amcl['initial_pose'] = {'x': float(station['x']), 'y': float(station['y']),
@@ -74,7 +81,9 @@ def robot_and_nav2(context):
         params_file = os.path.join(
             get_package_share_directory('directional_cost_bringup'), 'config',
             'nav2_params_burger_planning.yaml' if planning else 'nav2_params_burger.yaml')
-    params_file = params_with_initial_pose(params_file, station)
+    directional = LaunchConfiguration('directional_cost').perform(context).lower() == 'true'
+    field_file = os.path.abspath(LaunchConfiguration('field_file').perform(context))
+    params_file = params_with_initial_pose(params_file, station, field_file if directional else None)
 
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -140,6 +149,9 @@ def generate_launch_description():
             description='Configuracao do RViz (vista de cima do armazem)'),
         DeclareLaunchArgument('use_nav2', default_value='true',
                               description='false: so Gazebo e robo (para teleop)'),
+        DeclareLaunchArgument(
+            'directional_cost', default_value='false',
+            description='true: liga o custo direcional do Smac 2D (GridBased) com o field_file'),
         DeclareLaunchArgument(
             'show_field', default_value='false',
             description='true: sobe o field_visualizer (setas do campo e q no RViz)'),

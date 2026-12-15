@@ -416,7 +416,7 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   (b). Antes dela, os planos que falhavam já tinham o mesmo texto `%.9g` nos dois lados.
 - **Situação:** resolvido. Ao comparar custos dos CSVs, ler a coluna como float32.
 
-## P15. A conferência da grade do campo roda antes de o costmap ter o tamanho do mapa
+## P15. A conferência da grade do campo roda antes de o costmap ter o tamanho do mapa (resolvido no I6.4)
 
 - **Data:** 2026-12-15 (I6.3)
 - **O que aconteceu:** na simulação, com `directional_cost.enabled: true` e o
@@ -438,11 +438,29 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   direcional LIGADO ... heuristica x 0.736107826 = C_min"). Os planos S1 → S3 e S3 → S1
   (armazém) e S1 → S4 e S4 → S1 (anel) saíram idênticos, bit a bit, aos da ferramenta
   offline.
-- **Situação:** aberto. Precisa de uma mudança no Smac, a decidir. Por exemplo:
-  conferir a grade no `createPlan`, a cada plano, e recusar o plano se ela mudou; ou
-  levar o tamanho do mapa para os parâmetros do `global_costmap` do repositório.
+- **Correção (I6.4):**
+  - o `configure` só carrega o campo e confere o `C_min`;
+  - a grade (tamanho, origem, e resolução em float32) é conferida no `createPlan`, a
+    cada plano, no costmap que o plano usa, pela nova função `checkDirectionalGrid`;
+  - se a grade não bate, o plano falha com a mensagem no log (`ERROR`, "failed to
+    create plan, ... nao e a do costmap ...") e o Smac devolve um plano vazio. Ele nunca
+    planeja sem o campo;
+  - a ferramenta `smac2d_offline` faz o mesmo no `plan()`;
+  - o launch ganhou `directional_cost:=true`, que liga o campo do `field_file` no
+    `GridBased`, sem arquivo de parâmetros à parte.
+- **Verificação (I6.4):**
+  - `test_smac2d_plugin` (`GradeConferidaACadaPlano`): com o costmap de 100 x 100 no
+    `configure`, o plano falha; depois de redimensionado para 300 x 160, o mesmo plugin
+    planeja;
+  - `test_smac2d_reference` (`GradeDiferenteEhRecusada`): grade, resolução ou origem
+    diferentes recusam o plano;
+  - na simulação em modo planejamento, sem contorno, com `directional_cost:=true`:
+    S1 → S3, S3 → S1, S1 → S4 e S4 → S1 saíram idênticos, bit a bit, aos da ferramenta
+    offline do I6.3, com o `field_warehouse` e com o `field_ring` (e aos planos do
+    Nav2 gravados no I6.3, onde há). Nenhum "failed to create plan" no log.
+- **Situação:** resolvido no I6.4.
 
-## P16. No field_ring lido do arquivo, kappa passa de 1 por 3e-8 e o field_visualizer recusa o campo
+## P16. No field_ring lido do arquivo, kappa passa de 1 por 3e-8 e o field_visualizer recusa o campo (resolvido no I6.4)
 
 - **Data:** 2026-12-15 (I6.3)
 - **O que aconteceu:** com `field_file:=field_ring.yaml`, o `field_visualizer` morreu ao
@@ -461,9 +479,24 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Verificação:** `load_field(field_ring)` dá kappa máximo de 1,0000000306982257 em 120
   células (linhas j = 8…, colunas i = 55 e 274, entre outras). O `field_warehouse` tem
   kappa máximo de 1 exato.
-- **Situação:** aberto. Opções: tolerância na conferência de kappa, ou normalizar kappa
-  ao ler o arquivo. Isso afeta também a métrica do campo em Python (kappa > 1 é recusado
-  lá), mas não o C++.
+- **Correção (I6.4):**
+  - o `load_field` (Python), usado pelo `validate_field` e pelo `field_visualizer`,
+    aceita kappa até 1 + 1e-6 (`KAPPA_READ_TOL`) e satura em 1; acima disso, recusa o
+    arquivo com a célula na mensagem;
+  - e continua sendo kappa·e / |kappa·e|;
+  - os campos não foram regenerados (os resultados do I6.3 continuam valendo). O C++
+    não mudou.
+  - Efeito colateral conhecido: gravar de novo um campo lido (`save_field`) mudaria em
+    até 1 ulp do float32 o kappa·e dessas 120 células.
+- **Verificação (I6.4):**
+  - testes novos em `test_directional_field.py`:
+    - os bytes reais da célula (8, 55) do anel (|kappa·e| = 1 + 3e-8) são lidos com
+      kappa = 1 e passam no `validate_field`;
+    - 1 + 1e-5 é recusado;
+    - o `field_ring` do repositório carrega com kappa máximo de 1 e q < 1;
+  - na simulação com `show_field:=true` e o `field_ring`, o `field_visualizer` subiu e
+    publicou as setas (680 de corredor).
+- **Situação:** resolvido no I6.4.
 
 ## P17. Andar a favor custa c0, o mesmo que fora do campo: o campo não atrai o plano
 
