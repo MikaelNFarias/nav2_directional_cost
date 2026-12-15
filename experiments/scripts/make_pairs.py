@@ -5,7 +5,9 @@
   nas coordenadas das estacoes;
 - random_200.csv: 200 pares aleatorios (semente fixa) entre celulas LIVRES do costmap
   congelado (custo 0), no centro da celula, com inicio e objetivo distintos e a pelo
-  menos 1 m um do outro.
+  menos 1 m um do outro;
+- random_200_ida_volta.csv (I10.2): os mesmos 200 pares e os seus inversos (Rnnni, inicio e
+  objetivo trocados), 400 pares.
 
 Uso (da raiz do repositorio):
     python3 experiments/scripts/make_pairs.py
@@ -67,6 +69,15 @@ def main():
                 ' centro da celula, em metros\nname,sx,sy,gx,gy\n')
         for r in rows:
             f.write(f'{r[0]},{r[1]!r},{r[2]!r},{r[3]!r},{r[4]!r}\n')
+    # I10.2: os mesmos pares e os seus inversos (inicio e objetivo trocados), Rnnn e Rnnni
+    with open(os.path.join(args.out_dir, f'random_{args.n}_ida_volta.csv'), 'w') as f:
+        f.write(f'# GERADO por experiments/scripts/make_pairs.py: os {args.n} pares de random_{args.n}.csv '
+                f'(semente {args.seed}) e os seus inversos (Rnnni: inicio e objetivo trocados), '
+                f'{2 * args.n} pares, em metros\nname,sx,sy,gx,gy\n')
+        for r in rows:
+            f.write(f'{r[0]},{r[1]!r},{r[2]!r},{r[3]!r},{r[4]!r}\n')
+        for r in rows:
+            f.write(f'{r[0]}i,{r[3]!r},{r[4]!r},{r[1]!r},{r[2]!r}\n')
     print(f'{len(st) * (len(st) - 1)} pares de estacoes e {len(rows)} aleatorios (de {free.size} celulas livres) '
           f'em {args.out_dir}')
     return 0

@@ -576,6 +576,23 @@ Testes (`colcon test --packages-select directional_cost_experiments`):
 A tabela dos 12 pares está em `docs/evidencias/I10.1/tabela_estacoes.md`
 (`python3 experiments/scripts/table_e2_i101.py`).
 
+## E2 e E3 completos (I10.2)
+
+O E2 (`experiments/config/E2.yaml`) roda os três métodos nos dois campos, com dois
+conjuntos de pares:
+- os 12 pares entre estações, com a sensibilidade de ψ;
+- os 400 aleatórios de `experiments/pairs/random_200_ida_volta.csv`: os 200 do
+  `random_200` e os seus inversos (`Rnnni`), gerados pelo `make_pairs.py` com a mesma
+  semente.
+
+Os resultados estão em `experiments/results/E2/`. Os 200 primeiros pares repetem os
+caminhos da referência do I6.1 (original) e do I6.6 (completo).
+
+| Script | Saída |
+|---|---|
+| `python3 experiments/scripts/summary_e2_i102.py` | `docs/evidencias/I10.2/e2_resumo.md`: resumo por campo e método (bruto e suavizado), comparação pareada completo × congelado e completo × original com o Wilcoxon do scipy, e ida e volta (Hausdorff) |
+| `python3 experiments/scripts/e3_i102.py` | E3, corredor B do armazém: `experiments/results/E2/e3_corredor_b.csv`, `docs/evidencias/I10.2/e3_corredor_b.md` e quatro figuras `e3_*.png` |
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

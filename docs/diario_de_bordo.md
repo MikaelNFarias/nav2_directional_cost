@@ -702,3 +702,52 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   (`docs/evidencias/I10.1/conferencia_I6.6_I8.1.txt`).
 - **Situação:** registrado. Para eliminar a diferença, bastaria saturar |κ·e| em 1 também
   no C++; isso mudaria o Smac em 1e-8 nessas células e não foi feito sem pedido.
+
+## P24. Depois da suavização, o completo perde em custo para o congelado e o original em parte dos pares
+
+- **Data:** 2026-12-15 (I10.2)
+- **O que aconteceu:** no E2 com 400 pares aleatórios, o completo tem o menor custo
+  direcional no caminho bruto em todos os pares (0 derrotas para o congelado e para o
+  original, nos dois campos). No plano suavizado, ele perde em custo:
+
+  | Campo | Contra o congelado | Contra o original |
+  |---|---|---|
+  | armazém | 131 de 400 pares | 103 de 400 pares |
+  | anel | 121 de 400 pares | 105 de 400 pares |
+
+  As perdas são pequenas: mediana de 0,01 (armazém) e 0,02 (anel), máximo de 0,2. Os
+  ganhos têm mediana de 0,04 a 1,4. A contramão do completo também cresce com a
+  suavização: soma de 92 → 102 m no armazém e de 105 → 155 m no anel; no corredor B, de
+  0,21 → 9,80 m.
+- **Causa:** o suavizador do Smac usa o costmap e não conhece o campo. Ele corta cantos e
+  aproxima o caminho das paredes e da linha central sem olhar a direção. A otimalidade
+  do completo vale para o caminho da busca. No congelado e no original o suavizador
+  também não otimiza o custo direcional, mas parte de outro caminho.
+- **O que foi feito:** nada (sem ajuste). O resumo do E2 traz bruto e suavizado lado a
+  lado (`docs/evidencias/I10.2/e2_resumo.md`).
+- **Situação:** registrado. Para o texto: o ganho do custo direcional é do planejador
+  global; o suavizador desfaz uma parte pequena dele.
+
+## P25. Contramão do completo e o congelado sobre a linha central do corredor B
+
+- **Data:** 2026-12-15 (I10.2)
+- **O que aconteceu:**
+  - **Contramão no caminho bruto do completo:** existe em 45 pares no armazém (até 4,3 m)
+    e em 58 no anel (até 5,6 m). Por isso, em contramão, o completo perde para o
+    congelado em 2 pares no armazém e em 17 no anel.
+  - **Integral de b no corredor B (E3, 400 pares):** o congelado soma 245,6 m, contra
+    79,9 m do completo e 114,6 m do original. A fração de mão certa dele é 0,80 (completo
+    0,94, original 0,50).
+- **Causa:**
+  - **Contramão do completo:** em todos esses pares o início ou o objetivo está numa célula
+    com κ > 0,5. O plano tem de andar contra a seta para sair do lugar ou chegar ao
+    objetivo, ou a volta pelo sentido certo custa mais (anel). É o comportamento
+    esperado do custo, não um erro.
+  - **Congelado sobre a linha central:** o congelado vê uma direção só (ψ do primeiro
+    passo). Na mão do sentido oposto a ψ, m' satura em 252. Perto da linha central, κ
+    cai (transição) e o custo congelado fica entre os dois. Assim, a faixa da linha
+    central acaba sendo o caminho mais barato quando o plano anda no sentido contrário a
+    ψ dentro do B. Isso não foi conferido célula a célula; é a leitura dos mapas do I8.1.
+- **O que foi feito:** nada (sem ajuste).
+- **Situação:** registrado como resultado do E3. Ver
+  `docs/evidencias/I10.2/e3_corredor_b.md` e as figuras `e3_*.png`.
