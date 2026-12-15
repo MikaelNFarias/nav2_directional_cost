@@ -5,6 +5,12 @@
   <world name="warehouse">
     <include><uri>model://ground_plane</uri></include>
     <include><uri>model://sun</uri></include>
+    <!-- so visual: luz ambiente mais forte e fundo claro, para capturas legiveis -->
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.85 0.85 0.85 1</background>
+      <shadows>true</shadows>
+    </scene>
 
     <physics type="ode">
       <real_time_update_rate>1000.0</real_time_update_rate>
@@ -117,39 +123,21 @@
     <model name="guardrails">
       <static>true</static>
       <link name="link">
-        <collision name="bump_C_guardrail_a_collision">
-          <pose>7.6 6.475 0.15 0 0 0</pose>
-          <geometry><box><size>3.2 0.05 0.3</size></box></geometry>
-        </collision>
-        <visual name="bump_C_guardrail_a_visual">
-          <pose>7.6 6.475 0.15 0 0 0</pose>
-          <geometry><box><size>3.2 0.05 0.3</size></box></geometry>
-          <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
-        </visual>
-        <collision name="bump_C_guardrail_b_collision">
-          <pose>7.6 7.925 0.15 0 0 0</pose>
-          <geometry><box><size>3.2 0.05 0.3</size></box></geometry>
-        </collision>
-        <visual name="bump_C_guardrail_b_visual">
-          <pose>7.6 7.925 0.15 0 0 0</pose>
-          <geometry><box><size>3.2 0.05 0.3</size></box></geometry>
-          <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
-        </visual>
         <collision name="ramp_east_guardrail_a_collision">
-          <pose>12.375 4 0.15 0 0 0</pose>
+          <pose>12.325 4 0.15 0 0 0</pose>
           <geometry><box><size>0.05 3.2 0.3</size></box></geometry>
         </collision>
         <visual name="ramp_east_guardrail_a_visual">
-          <pose>12.375 4 0.15 0 0 0</pose>
+          <pose>12.325 4 0.15 0 0 0</pose>
           <geometry><box><size>0.05 3.2 0.3</size></box></geometry>
           <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_guardrail_b_collision">
-          <pose>13.625 4 0.15 0 0 0</pose>
+          <pose>13.575 4 0.15 0 0 0</pose>
           <geometry><box><size>0.05 3.2 0.3</size></box></geometry>
         </collision>
         <visual name="ramp_east_guardrail_b_visual">
-          <pose>13.625 4 0.15 0 0 0</pose>
+          <pose>13.575 4 0.15 0 0 0</pose>
           <geometry><box><size>0.05 3.2 0.3</size></box></geometry>
           <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
         </visual>
@@ -681,518 +669,518 @@
       <static>true</static>
       <link name="link">
         <collision name="ramp_east_seg00_collision">
-          <pose>13 2.400132 -0.025 0.005255 0 0</pose>
+          <pose>12.95 2.400132 -0.025 0.005255 0 0</pose>
           <geometry><box><size>1.2 0.100001 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg00_visual">
-          <pose>13 2.400132 -0.025 0.005255 0 0</pose>
+          <pose>12.95 2.400132 -0.025 0.005255 0 0</pose>
           <geometry><box><size>1.2 0.100001 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg01_collision">
-          <pose>13 2.475394 -0.02434 0.015764 0 0</pose>
+          <pose>12.95 2.475394 -0.02434 0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg01_visual">
-          <pose>13 2.475394 -0.02434 0.015764 0 0</pose>
+          <pose>12.95 2.475394 -0.02434 0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg02_collision">
-          <pose>13 2.525657 -0.023283 0.02627 0 0</pose>
+          <pose>12.95 2.525657 -0.023283 0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg02_visual">
-          <pose>13 2.525657 -0.023283 0.02627 0 0</pose>
+          <pose>12.95 2.525657 -0.023283 0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg03_collision">
-          <pose>13 2.575919 -0.021699 0.03677 0 0</pose>
+          <pose>12.95 2.575919 -0.021699 0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg03_visual">
-          <pose>13 2.575919 -0.021699 0.03677 0 0</pose>
+          <pose>12.95 2.575919 -0.021699 0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg04_collision">
-          <pose>13 2.626181 -0.019585 0.047262 0 0</pose>
+          <pose>12.95 2.626181 -0.019585 0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg04_visual">
-          <pose>13 2.626181 -0.019585 0.047262 0 0</pose>
+          <pose>12.95 2.626181 -0.019585 0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg05_collision">
-          <pose>13 2.676443 -0.016944 0.057743 0 0</pose>
+          <pose>12.95 2.676443 -0.016944 0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg05_visual">
-          <pose>13 2.676443 -0.016944 0.057743 0 0</pose>
+          <pose>12.95 2.676443 -0.016944 0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg06_collision">
-          <pose>13 2.726704 -0.013775 0.068212 0 0</pose>
+          <pose>12.95 2.726704 -0.013775 0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg06_visual">
-          <pose>13 2.726704 -0.013775 0.068212 0 0</pose>
+          <pose>12.95 2.726704 -0.013775 0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg07_collision">
-          <pose>13 2.776965 -0.010077 0.078666 0 0</pose>
+          <pose>12.95 2.776965 -0.010077 0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg07_visual">
-          <pose>13 2.776965 -0.010077 0.078666 0 0</pose>
+          <pose>12.95 2.776965 -0.010077 0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg08_collision">
-          <pose>13 2.827225 -0.005851 0.089102 0 0</pose>
+          <pose>12.95 2.827225 -0.005851 0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg08_visual">
-          <pose>13 2.827225 -0.005851 0.089102 0 0</pose>
+          <pose>12.95 2.827225 -0.005851 0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg09_collision">
-          <pose>13 2.877484 -0.001096 0.099519 0 0</pose>
+          <pose>12.95 2.877484 -0.001096 0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg09_visual">
-          <pose>13 2.877484 -0.001096 0.099519 0 0</pose>
+          <pose>12.95 2.877484 -0.001096 0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg10_collision">
-          <pose>13 3.128331 0.025137 0.10472 0 0</pose>
+          <pose>12.95 3.128331 0.025137 0.10472 0 0</pose>
           <geometry><box><size>1.2 0.453923 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg10_visual">
-          <pose>13 3.128331 0.025137 0.10472 0 0</pose>
+          <pose>12.95 3.128331 0.025137 0.10472 0 0</pose>
           <geometry><box><size>1.2 0.453923 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg11_collision">
-          <pose>13 3.37892 0.051344 0.099519 0 0</pose>
+          <pose>12.95 3.37892 0.051344 0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg11_visual">
-          <pose>13 3.37892 0.051344 0.099519 0 0</pose>
+          <pose>12.95 3.37892 0.051344 0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg12_collision">
-          <pose>13 3.428661 0.056049 0.089102 0 0</pose>
+          <pose>12.95 3.428661 0.056049 0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg12_visual">
-          <pose>13 3.428661 0.056049 0.089102 0 0</pose>
+          <pose>12.95 3.428661 0.056049 0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg13_collision">
-          <pose>13 3.478401 0.060231 0.078666 0 0</pose>
+          <pose>12.95 3.478401 0.060231 0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg13_visual">
-          <pose>13 3.478401 0.060231 0.078666 0 0</pose>
+          <pose>12.95 3.478401 0.060231 0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg14_collision">
-          <pose>13 3.52814 0.063891 0.068212 0 0</pose>
+          <pose>12.95 3.52814 0.063891 0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg14_visual">
-          <pose>13 3.52814 0.063891 0.068212 0 0</pose>
+          <pose>12.95 3.52814 0.063891 0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg15_collision">
-          <pose>13 3.577879 0.067027 0.057743 0 0</pose>
+          <pose>12.95 3.577879 0.067027 0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg15_visual">
-          <pose>13 3.577879 0.067027 0.057743 0 0</pose>
+          <pose>12.95 3.577879 0.067027 0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg16_collision">
-          <pose>13 3.627618 0.069641 0.047262 0 0</pose>
+          <pose>12.95 3.627618 0.069641 0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg16_visual">
-          <pose>13 3.627618 0.069641 0.047262 0 0</pose>
+          <pose>12.95 3.627618 0.069641 0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg17_collision">
-          <pose>13 3.677355 0.071732 0.03677 0 0</pose>
+          <pose>12.95 3.677355 0.071732 0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg17_visual">
-          <pose>13 3.677355 0.071732 0.03677 0 0</pose>
+          <pose>12.95 3.677355 0.071732 0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg18_collision">
-          <pose>13 3.727093 0.073301 0.02627 0 0</pose>
+          <pose>12.95 3.727093 0.073301 0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg18_visual">
-          <pose>13 3.727093 0.073301 0.02627 0 0</pose>
+          <pose>12.95 3.727093 0.073301 0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg19_collision">
-          <pose>13 3.776831 0.074346 0.015764 0 0</pose>
+          <pose>12.95 3.776831 0.074346 0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg19_visual">
-          <pose>13 3.776831 0.074346 0.015764 0 0</pose>
+          <pose>12.95 3.776831 0.074346 0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg20_collision">
-          <pose>13 3.826568 0.074869 0.005255 0 0</pose>
+          <pose>12.95 3.826568 0.074869 0.005255 0 0</pose>
           <geometry><box><size>1.2 0.050001 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg20_visual">
-          <pose>13 3.826568 0.074869 0.005255 0 0</pose>
+          <pose>12.95 3.826568 0.074869 0.005255 0 0</pose>
           <geometry><box><size>1.2 0.050001 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_plateau_collision">
-          <pose>13 4 0.05 0 0 0</pose>
+          <pose>12.95 4 0.05 0 0 0</pose>
           <geometry><box><size>1.2 0.297127 0.1</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_plateau_visual">
-          <pose>13 4 0.05 0 0 0</pose>
+          <pose>12.95 4 0.05 0 0 0</pose>
           <geometry><box><size>1.2 0.297127 0.1</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg22_collision">
-          <pose>13 4.173432 0.074869 -0.005255 0 0</pose>
+          <pose>12.95 4.173432 0.074869 -0.005255 0 0</pose>
           <geometry><box><size>1.2 0.050001 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg22_visual">
-          <pose>13 4.173432 0.074869 -0.005255 0 0</pose>
+          <pose>12.95 4.173432 0.074869 -0.005255 0 0</pose>
           <geometry><box><size>1.2 0.050001 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg23_collision">
-          <pose>13 4.223169 0.074346 -0.015764 0 0</pose>
+          <pose>12.95 4.223169 0.074346 -0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg23_visual">
-          <pose>13 4.223169 0.074346 -0.015764 0 0</pose>
+          <pose>12.95 4.223169 0.074346 -0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg24_collision">
-          <pose>13 4.272907 0.073301 -0.02627 0 0</pose>
+          <pose>12.95 4.272907 0.073301 -0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg24_visual">
-          <pose>13 4.272907 0.073301 -0.02627 0 0</pose>
+          <pose>12.95 4.272907 0.073301 -0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg25_collision">
-          <pose>13 4.322645 0.071732 -0.03677 0 0</pose>
+          <pose>12.95 4.322645 0.071732 -0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg25_visual">
-          <pose>13 4.322645 0.071732 -0.03677 0 0</pose>
+          <pose>12.95 4.322645 0.071732 -0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg26_collision">
-          <pose>13 4.372382 0.069641 -0.047262 0 0</pose>
+          <pose>12.95 4.372382 0.069641 -0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg26_visual">
-          <pose>13 4.372382 0.069641 -0.047262 0 0</pose>
+          <pose>12.95 4.372382 0.069641 -0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg27_collision">
-          <pose>13 4.422121 0.067027 -0.057743 0 0</pose>
+          <pose>12.95 4.422121 0.067027 -0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg27_visual">
-          <pose>13 4.422121 0.067027 -0.057743 0 0</pose>
+          <pose>12.95 4.422121 0.067027 -0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg28_collision">
-          <pose>13 4.47186 0.063891 -0.068212 0 0</pose>
+          <pose>12.95 4.47186 0.063891 -0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg28_visual">
-          <pose>13 4.47186 0.063891 -0.068212 0 0</pose>
+          <pose>12.95 4.47186 0.063891 -0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg29_collision">
-          <pose>13 4.521599 0.060231 -0.078666 0 0</pose>
+          <pose>12.95 4.521599 0.060231 -0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg29_visual">
-          <pose>13 4.521599 0.060231 -0.078666 0 0</pose>
+          <pose>12.95 4.521599 0.060231 -0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg30_collision">
-          <pose>13 4.571339 0.056049 -0.089102 0 0</pose>
+          <pose>12.95 4.571339 0.056049 -0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg30_visual">
-          <pose>13 4.571339 0.056049 -0.089102 0 0</pose>
+          <pose>12.95 4.571339 0.056049 -0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg31_collision">
-          <pose>13 4.62108 0.051344 -0.099519 0 0</pose>
+          <pose>12.95 4.62108 0.051344 -0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg31_visual">
-          <pose>13 4.62108 0.051344 -0.099519 0 0</pose>
+          <pose>12.95 4.62108 0.051344 -0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg32_collision">
-          <pose>13 4.871669 0.025137 -0.10472 0 0</pose>
+          <pose>12.95 4.871669 0.025137 -0.10472 0 0</pose>
           <geometry><box><size>1.2 0.453923 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg32_visual">
-          <pose>13 4.871669 0.025137 -0.10472 0 0</pose>
+          <pose>12.95 4.871669 0.025137 -0.10472 0 0</pose>
           <geometry><box><size>1.2 0.453923 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg33_collision">
-          <pose>13 5.122516 -0.001096 -0.099519 0 0</pose>
+          <pose>12.95 5.122516 -0.001096 -0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg33_visual">
-          <pose>13 5.122516 -0.001096 -0.099519 0 0</pose>
+          <pose>12.95 5.122516 -0.001096 -0.099519 0 0</pose>
           <geometry><box><size>1.2 0.050249 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg34_collision">
-          <pose>13 5.172775 -0.005851 -0.089102 0 0</pose>
+          <pose>12.95 5.172775 -0.005851 -0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg34_visual">
-          <pose>13 5.172775 -0.005851 -0.089102 0 0</pose>
+          <pose>12.95 5.172775 -0.005851 -0.089102 0 0</pose>
           <geometry><box><size>1.2 0.050199 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg35_collision">
-          <pose>13 5.223035 -0.010077 -0.078666 0 0</pose>
+          <pose>12.95 5.223035 -0.010077 -0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg35_visual">
-          <pose>13 5.223035 -0.010077 -0.078666 0 0</pose>
+          <pose>12.95 5.223035 -0.010077 -0.078666 0 0</pose>
           <geometry><box><size>1.2 0.050155 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg36_collision">
-          <pose>13 5.273296 -0.013775 -0.068212 0 0</pose>
+          <pose>12.95 5.273296 -0.013775 -0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg36_visual">
-          <pose>13 5.273296 -0.013775 -0.068212 0 0</pose>
+          <pose>12.95 5.273296 -0.013775 -0.068212 0 0</pose>
           <geometry><box><size>1.2 0.050117 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg37_collision">
-          <pose>13 5.323557 -0.016944 -0.057743 0 0</pose>
+          <pose>12.95 5.323557 -0.016944 -0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg37_visual">
-          <pose>13 5.323557 -0.016944 -0.057743 0 0</pose>
+          <pose>12.95 5.323557 -0.016944 -0.057743 0 0</pose>
           <geometry><box><size>1.2 0.050083 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg38_collision">
-          <pose>13 5.373819 -0.019585 -0.047262 0 0</pose>
+          <pose>12.95 5.373819 -0.019585 -0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg38_visual">
-          <pose>13 5.373819 -0.019585 -0.047262 0 0</pose>
+          <pose>12.95 5.373819 -0.019585 -0.047262 0 0</pose>
           <geometry><box><size>1.2 0.050056 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg39_collision">
-          <pose>13 5.424081 -0.021699 -0.03677 0 0</pose>
+          <pose>12.95 5.424081 -0.021699 -0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg39_visual">
-          <pose>13 5.424081 -0.021699 -0.03677 0 0</pose>
+          <pose>12.95 5.424081 -0.021699 -0.03677 0 0</pose>
           <geometry><box><size>1.2 0.050034 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg40_collision">
-          <pose>13 5.474343 -0.023283 -0.02627 0 0</pose>
+          <pose>12.95 5.474343 -0.023283 -0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg40_visual">
-          <pose>13 5.474343 -0.023283 -0.02627 0 0</pose>
+          <pose>12.95 5.474343 -0.023283 -0.02627 0 0</pose>
           <geometry><box><size>1.2 0.050017 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg41_collision">
-          <pose>13 5.524606 -0.02434 -0.015764 0 0</pose>
+          <pose>12.95 5.524606 -0.02434 -0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg41_visual">
-          <pose>13 5.524606 -0.02434 -0.015764 0 0</pose>
+          <pose>12.95 5.524606 -0.02434 -0.015764 0 0</pose>
           <geometry><box><size>1.2 0.050006 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>
         <collision name="ramp_east_seg42_collision">
-          <pose>13 5.599868 -0.025 -0.005255 0 0</pose>
+          <pose>12.95 5.599868 -0.025 -0.005255 0 0</pose>
           <geometry><box><size>1.2 0.100001 0.05</size></box></geometry>
           <surface>
             <friction><ode><mu>100</mu><mu2>100</mu2></ode></friction>
           </surface>
         </collision>
         <visual name="ramp_east_seg42_visual">
-          <pose>13 5.599868 -0.025 -0.005255 0 0</pose>
+          <pose>12.95 5.599868 -0.025 -0.005255 0 0</pose>
           <geometry><box><size>1.2 0.100001 0.05</size></box></geometry>
           <material><ambient>0.95 0.55 0.1 1</ambient><diffuse>0.95 0.55 0.1 1</diffuse></material>
         </visual>

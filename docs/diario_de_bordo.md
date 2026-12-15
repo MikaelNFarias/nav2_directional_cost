@@ -8,6 +8,7 @@ Etapas citadas: **I9** é o primeiro armazém gerado da especificação (quinas 
 sem guarda-corpos, inflação 0,55 / 3,0). **I9b** são os ajustes feitos a partir dos
 resultados do I9 (guarda-corpos, concordância, inflação 0,45 / 8,0, modo
 planejamento). **I9c** alarga o salão, os corredores e as passagens da área leste.
+**I9d** centraliza a rampa leste e gera as capturas do mundo.
 
 Medições, salvo indicação contrária: TurtleBot3 Burger no Gazebo Classic 11,
 Nav2 1.1.20, `SmacPlanner2D`, pose verdadeira lida de `/gazebo/get_entity_state`.
@@ -200,7 +201,11 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   laterais da lombada já eram fechadas.
 - **O que foi feito:** nada. Ficaram para a especificação continuar coerente se a
   lombada for estreitada.
-- **Situação:** só informativo.
+- **Situação:** resolvido no I9d. Nas capturas do Gazebo, as faces coplanares
+  com a estante e a parede apareciam como listras (z-fighting). O gerador passou a
+  omitir o guarda-corpo que fica inteiro dentro de uma parede ou estante pelo menos
+  tão alta, e avisa quais omitiu. A especificação continua com `guardrails: true`,
+  e o mapa ficou idêntico, byte a byte.
 
 ## P8. Erro residual do AMCL ao longo dos corredores
 
@@ -262,3 +267,43 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Situação:** feito. Agora o raio de inflação pode chegar a 0,65 m nos corredores
   A e C antes de o centro ser inflado. As medições de pitch, fantasmas e AMCL de P2,
   P3 e P8 foram feitas na geometria anterior e não foram repetidas no I9c.
+
+## P10. Rampa centralizada, linha da origem no RViz e cores trocadas nas capturas
+
+- **Data:** 2026-12-15 (I9d)
+- **Rampa leste:** passou de x 12,4–13,6 para x 12,35–13,55, com o mesmo
+  comprimento, perfil e posição em y (2,4–5,6). Descontados os guarda-corpos, as
+  passagens ficaram iguais: 1,30 m a oeste (x 11,0–12,30) e 1,30 m a leste (x
+  13,60–14,90); antes eram 1,35 e 1,25 m. A faixa de custo zero (costmap global, modo
+  planejamento, cortes y = 2,7 e 5,3) tem 0,40 m nas duas: x 11,45–11,85 e
+  14,05–14,45. Em y = 4,0, a oeste, ela vai de 11,0 a 11,85, porque ali fica a boca
+  do corredor B. Os corredores não mudaram: A e C com 0,50 m e B com 1,10 m.
+- **Linha reta da origem até o robô no RViz:** aparecia nas capturas do I9.
+  Confirmei com o robô em S3: o `odom` fica em (0,000, 0,000), e o
+  `base_footprint`, em (14,000, 0,800). O plugin de tração do Gazebo publica a
+  odometria na origem do mundo, e o display TF desenha uma seta de cada frame até o
+  pai (`base_footprint` → `odom`). Era só visualização: em `rviz/warehouse.rviz`,
+  o TF ficou com `Show Arrows: false` (os eixos continuam). A captura seguinte, com
+  o robô no mesmo lugar, não tem mais a linha.
+- **Cores trocadas nas capturas do RViz:** o conversor de capturas (xwd → PNG, fora
+  do repositório) lia `visual_class` no lugar de `red_mask` e trocava vermelho e
+  azul. Por isso, nas capturas do I9 e do I9c, a faixa inscrita do costmap saía
+  amarela em vez de ciano, e a inflação saía rosa. Achei o erro ao configurar o
+  plano em azul (0, 120, 255) e vê-lo laranja. Corrigi o conversor e troquei os
+  canais R e B de `I9/rviz_costmap_lombada.png`, `I9/rviz_costmap_rampa.png` e
+  `I9c/rviz_costmap_global_planejamento.png`. As capturas do Gazebo saem direto
+  do tópico de imagem e não foram afetadas.
+- **Iluminação do mundo:** as capturas do Gazebo saíam escuras. O mundo ganhou um
+  bloco `<scene>` (luz ambiente de 0,6, fundo claro). É só visual e não muda
+  geometria, atrito nem mapa.
+- **Como as capturas foram feitas:** as do Gazebo usam câmeras criadas como sensores
+  no mundo (1920 x 1080), sem a janela do gzclient. A vista de cima está a 30 m de
+  altura, com campo de visão de 30°; é perspectiva, então as estantes mostram
+  um pouco das laterais. As do RViz usam `rviz/warehouse_capture.rviz` e
+  `scripts/publish_stations.py`.
+- **Evidências:** `docs/evidencias/I9d/gazebo_cima_salao_inteiro_burger_S1.png`,
+  `gazebo_perspectiva_lombada_corredor_C.png`,
+  `gazebo_perspectiva_rampa_leste_guarda_corpos.png`,
+  `rviz_cima_mapa_costmap_global_estacoes.png` e
+  `rviz_cima_mapa_costmap_global_estacoes_plano_S1_S3.png`.
+- **Situação:** feito. O plano S1 → S3 da captura passa pelo corredor A (261 poses).

@@ -59,7 +59,10 @@ Toda a geometria vem de uma especificação única,
   e altura são parâmetros) e quinas trocadas por concordâncias de inclinação
   gradual (`transition_length`, `ramp_surface.transition_segments`);
 - guarda-corpos de 0,30 m nas laterais das rampas (`guardrails`), para que o
-  acesso seja só pelas pontas e o LiDAR, a cerca de 0,17 m, os enxergue.
+  acesso seja só pelas pontas e o LiDAR, a cerca de 0,17 m, os enxergue. Um
+  guarda-corpo que cairia inteiro dentro de uma parede ou estante é omitido (caso
+  da lombada, que ocupa o corredor C inteiro);
+- rampa leste centrada na área leste, com passagens de 1,30 m dos dois lados.
 
 Depois de mudar a especificação, gere de novo o mundo, o mapa e as estações:
 
@@ -128,6 +131,24 @@ Inflação nos dois costmaps: `inflation_radius` 0,45 m e `cost_scaling_factor`
 8,0. Com os corredores do I9c, a faixa de custo zero no centro tem 0,50 m nos
 corredores A e C e 1,10 m no B (0,55 m em cada mão). `cost_travel_multiplier`
 (2,0) fica explícito no bloco do `GridBased`.
+
+## Capturas para o texto
+
+`rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano
+(`/plan`) e as estações, com fundo branco. As estações vêm de
+`publish_stations.py`, que publica `config/stations.yaml` como marcadores em
+`/stations_markers`:
+
+```bash
+ros2 launch directional_cost_bringup simulation.launch.py planning_mode:=true headless:=true \
+  rviz_config:=$(ros2 pkg prefix directional_cost_bringup)/share/directional_cost_bringup/rviz/warehouse_capture.rviz
+ros2 run directional_cost_bringup publish_stations.py
+```
+
+Na configuração normal (`warehouse.rviz`), o display TF mostra os eixos dos frames,
+mas não as setas. A seta `base_footprint` → `odom` aparecia como uma linha reta
+da origem do mapa até o robô, porque o plugin de tração do Gazebo põe o `odom`
+na origem do mundo.
 
 ## Diário de bordo
 

@@ -141,10 +141,18 @@ def ramp_profile(r, segments):
             'max_slope_deg': max(slopes), 'n_segments': len(clean) - 1}
 
 
-def guardrail_rects(spec):
-    """Guarda-corpos dos dois lados de cada rampa, por fora da largura, em todo o comprimento."""
+def guardrail_rects(spec, omitted=None):
+    """Guarda-corpos dos dois lados de cada rampa, por fora da largura, em todo o comprimento.
+
+    Um guarda-corpo que fica inteiro dentro de uma parede ou estante pelo menos tao
+    alta e omitido: nao muda o mapa nem o mundo, e no Gazebo suas faces coplanares
+    com o obstaculo aparecem como listras (z-fighting). Se "omitted" for uma lista,
+    os nomes omitidos sao acrescentados a ela.
+    """
     g = spec.get('guardrails', {})
-    t, out = float(g.get('thickness', 0.05)), []
+    t, h, out = float(g.get('thickness', 0.05)), float(g.get('height', 0.3)), []
+    hosts = [(rc, float(spec['walls']['height'])) for _, rc in wall_rects(spec)]
+    hosts += [(rc, hh) for _, rc, hh in shelf_rects(spec)]
     for r in spec['ramps']:
         if not r.get('guardrails', False):
             continue
@@ -152,7 +160,15 @@ def guardrail_rects(spec):
         w0, w1 = interval(r['across'], r['name'])
         for side, (c0, c1) in (('a', (w0 - t, w0)), ('b', (w1, w1 + t))):
             rc = (a, b, c0, c1) if r['axis'] == 'x' else (c0, c1, a, b)
-            out.append((f'{r["name"]}_guardrail_{side}', rc, float(g.get('height', 0.3))))
+            name = f'{r["name"]}_guardrail_{side}'
+            inside = any(o[0] - 1e-9 <= rc[0] and rc[1] <= o[1] + 1e-9 and
+                         o[2] - 1e-9 <= rc[2] and rc[3] <= o[3] + 1e-9 and h <= oh
+                         for o, oh in hosts)
+            if inside:
+                if omitted is not None:
+                    omitted.append(name)
+                continue
+            out.append((name, rc, h))
     return out
 
 
@@ -270,6 +286,12 @@ def build_world(spec):
   <world name="warehouse">
     <include><uri>model://ground_plane</uri></include>
     <include><uri>model://sun</uri></include>
+    <!-- so visual: luz ambiente mais forte e fundo claro, para capturas legiveis -->
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.85 0.85 0.85 1</background>
+      <shadows>true</shadows>
+    </scene>
 
     <physics type="ode">
       <real_time_update_rate>1000.0</real_time_update_rate>
@@ -406,6 +428,10 @@ def main(argv=None):
         sys.exit(f'Erro na especificacao: {exc}')
 
     print(f'Especificacao: {args.spec}')
+    omitted = []
+    guardrail_rects(spec, omitted)
+    if omitted:
+        print('  guarda-corpos omitidos (dentro de parede ou estante): ' + ', '.join(omitted))
     for name, p in profiles:
         print(f'  {name}: altura {p["h"]:.3f} m, rampas retas de {p["l0"]:.3f} m e '
               f'{p["l1"]:.3f} m, concordancias de {p["lt"]:.3f} m, plano reto de '
