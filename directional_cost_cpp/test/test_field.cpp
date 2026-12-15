@@ -236,6 +236,11 @@ TEST(Field, AnelDeCirculacao)
     EXPECT_NEAR(cell.kappa_e_y, c.ey, 1e-6);
   }
   expect_zero(f.at_point(7.0, 4.0));                      // corredor B: sem regra
+  // cantos em L (I3.4b): sul e norte comecam em x = 1.6; a area oeste fica sem campo
+  for (double y : {0.8, 4.0, 7.2}) {
+    expect_zero(f.at_point(0.8, y));
+    expect_zero(f.at_point(1.575, y));
+  }
   // trecho leste (+y): passo de 0,05 m a favor e contra
   EXPECT_NEAR(edge_cost(f, 1.0, 14.225, 3.975, 14.225, 4.025), 0.05, 1e-9);
   EXPECT_NEAR(edge_cost(f, 1.0, 14.225, 4.025, 14.225, 3.975), 0.05 * 3.0, 1e-9);

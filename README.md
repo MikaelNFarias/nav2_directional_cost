@@ -238,14 +238,14 @@ anti-horário em volta das estantes:
 
 | trecho | retângulo | sentido |
 |---|---|---|
-| sul | y 0,1–1,5, x 0,1–14,9 | +x |
+| sul | y 0,1–1,5, x 1,6–14,9 | +x |
 | leste | x 13,6–14,9, y 0,1–7,9 | +y |
-| norte | y 6,5–7,9, x 0,1–14,9 | −x |
+| norte | y 6,5–7,9, x 1,6–14,9 | −x |
 | oeste | x 1,6–2,9, y 0,1–7,9 | −y |
 
-O corredor B fica sem regra. Nos cantos, os campos se somam e a seta fica na diagonal
-da curva. Como sul e norte vão até x = 0,1, os cantos do lado oeste são junções em "T"
-(ver P12 no diário). O campo fica em `config/field_ring.yaml`/`.bin`:
+O corredor B e a área oeste (x 0,1–1,6, com os pilares) ficam sem regra. Os quatro
+cantos são curvas em "L": ali os campos se somam e a seta fica na diagonal da curva.
+Sul e norte começam em x = 1,6 desde o I3.4b (ver P12 no diário). O campo fica em `config/field_ring.yaml`/`.bin`:
 
 ```bash
 cd directional_cost_bringup
