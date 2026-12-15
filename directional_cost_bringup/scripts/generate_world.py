@@ -24,6 +24,12 @@ import yaml
 
 PKG_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 
+try:
+    from directional_cost_core.ramp_profile import RampProfile, RampProfileError
+except ImportError:          # workspace nao carregado: usa o pacote irmao no codigo-fonte
+    sys.path.insert(0, os.path.join(os.path.dirname(PKG_DIR), 'directional_cost_core'))
+    from directional_cost_core.ramp_profile import RampProfile, RampProfileError
+
 FREE = 254
 OCCUPIED = 0
 UNKNOWN = 205
@@ -82,63 +88,18 @@ def pallet_rects(spec):
 
 
 def ramp_profile(r, segments):
-    """Perfil da rampa ao longo do eixo como polilinha [(u, z), ...].
-
-    Subida reta com slope_start_deg, plano na altura height e descida reta com
-    slope_end_deg. Cada uma das quatro quinas e trocada por uma concordancia
-    parabolica (curva vertical) de comprimento transition_length, centrada na quina:
-    a inclinacao varia linearmente de um trecho para o outro, discretizada em
-    "segments" segmentos retos. As concordancias das pontas comecam/terminam
-    exatamente em along[0] e along[1].
-    """
-    name = r['name']
-    if r['axis'] not in ('x', 'y'):
-        raise SpecError(f'{name}: axis deve ser "x" ou "y"')
-    a, b = interval(r['along'], name + '.along')
-    interval(r['across'], name + '.across')
-    h = float(r['height'])
-    th0 = math.radians(float(r['slope_start_deg']))
-    th1 = math.radians(float(r['slope_end_deg']))
-    lt = float(r.get('transition_length', 0.0))
-    if h <= 0 or not (0 < th0 < math.pi / 2) or not (0 < th1 < math.pi / 2):
-        raise SpecError(f'{name}: altura e angulos devem ser positivos (angulos < 90)')
-    if lt < 0:
-        raise SpecError(f'{name}: transition_length nao pode ser negativo')
-    l0, l1 = h / math.tan(th0), h / math.tan(th1)
-    plateau = (b - a) - lt - l0 - l1      # plano entre as quinas de cima
-    if plateau < -1e-9:
-        raise SpecError(
-            f'{name}: as rampas ({l0:.3f} m + {l1:.3f} m) e a concordancia ({lt:.3f} m) '
-            f'nao cabem em {b - a:.3f} m; aumente "along" ou os angulos, ou reduza a '
-            'altura ou transition_length')
-    for what, length in (('subida', l0), ('descida', l1), ('plano', plateau)):
-        if length + 1e-9 < lt:
-            raise SpecError(
-                f'{name}: transition_length ({lt:.3f} m) maior que o trecho de {what} '
-                f'({length:.3f} m); as concordancias se sobreporiam')
-    m0, m1 = math.tan(th0), -math.tan(th1)
-    c0 = a + lt / 2
-    c1, c3 = c0 + l0, b - lt / 2
-    c2 = c3 - l1
-    corners = [(c0, 0.0, 0.0, m0), (c1, h, m0, 0.0), (c2, h, 0.0, m1), (c3, 0.0, m1, 0.0)]
-    pts = []
-    for c, zc, mi, mo in corners:
-        if lt <= 1e-9:
-            pts.append((c, zc))
-            continue
-        for k in range(segments + 1):
-            u = c - lt / 2 + k * lt / segments
-            z = zc + mi * (u - c) + (mo - mi) * (u - (c - lt / 2)) ** 2 / (2 * lt)
-            pts.append((u, max(0.0, min(h, z))))
-    clean = [pts[0]]
-    for q in pts[1:]:
-        if abs(q[0] - clean[-1][0]) > 1e-9:
-            clean.append(q)
+    """Perfil da rampa: RampProfile do directional_cost_core (descricao unica do perfil,
+    usada tambem pelo custo) e a polilinha com "segments" segmentos por concordancia."""
+    try:
+        p = RampProfile.from_spec(r)
+    except RampProfileError as exc:
+        raise SpecError(str(exc)) from None
+    pts = p.polyline(segments)
     slopes = [math.degrees(math.atan2(abs(z1 - z0), u1 - u0))
-              for (u0, z0), (u1, z1) in zip(clean, clean[1:])]
-    return {'a': a, 'b': b, 'h': h, 'l0': l0, 'l1': l1, 'lt': lt,
-            'plateau': max(plateau - lt, 0.0), 'points': clean,
-            'max_slope_deg': max(slopes), 'n_segments': len(clean) - 1}
+              for (u0, z0), (u1, z1) in zip(pts, pts[1:])]
+    return {'a': p.a, 'b': p.b, 'h': p.h, 'l0': p.l0, 'l1': p.l1, 'lt': p.lt,
+            'plateau': p.plateau, 'points': pts,
+            'max_slope_deg': max(slopes), 'n_segments': len(pts) - 1}
 
 
 def guardrail_rects(spec, omitted=None):

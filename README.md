@@ -9,7 +9,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | Pacote | Descrição |
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
-| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras e campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), em Python puro com numpy; importável sem o ROS. |
+| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), e perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), em Python puro com numpy; importável sem o ROS. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
 ## Testes do núcleo do custo
@@ -165,6 +165,20 @@ confere as regras com a especificação, sai de:
 ```bash
 cd directional_cost_bringup
 python3 scripts/plot_corridor_field.py --out ../docs/evidencias/I3/campo_corredores.png
+```
+
+A inclinação das rampas vem do perfil em `warehouse_spec.yaml` (subidas, concordâncias
+e plano), descrito por `directional_cost_core.ramp_profile.RampProfile`. O gerador do
+mundo usa a mesma classe para desenhar as rampas no Gazebo, então a geometria fica
+num lugar só (por isso `generate_world.py` importa o `directional_cost_core`; sem o
+workspace carregado, ele usa o pacote vizinho no código-fonte).
+`ramp_slope_field` devolve ∇h em cada célula, apontando para a subida, e as células
+com inclinação acima de `phi_lim_deg` (`steep`), que no I3 viram obstáculo. A imagem
+de conferência sai de:
+
+```bash
+cd directional_cost_bringup
+python3 scripts/plot_ramp_slope.py --out ../docs/evidencias/I3/inclinacao_rampas.png
 ```
 
 ## Capturas para o texto
