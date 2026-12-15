@@ -16,6 +16,9 @@ Com semente fixa, escreve em directional_cost_cpp/test/data/:
   central (formato versao 2, gamma = 0,5, w = 0,3 m), so para o golden;
 - golden_edges_v2.csv: 10 000 arestas sobre esse campo, 40 % com destino a menos de
   0,35 m da linha central do corredor de mao dupla B (b > 0).
+- golden_frozen.{csv,bin} (I8.1): o costmap congelado (frozen.frozen_costmap) do costmap
+  global de experiments/data sobre o field_warehouse e o field_ring do repositorio, para
+  10 direcoes psi: os 20 mapas em .bin e as contagens no .csv.
 
 Os numeros sao gravados com repr (o menor texto que volta exatamente ao mesmo double).
 
@@ -40,6 +43,8 @@ from directional_cost_core.directional_field import (build_field, edge_cost,  # 
                                                      free_mask_from_map, load_field, save_field,
                                                      validate_field)
 from directional_cost_core.field import Grid  # noqa: E402
+from directional_cost_core.frozen import frozen_costmap  # noqa: E402
+import yaml  # noqa: E402
 from directional_cost_core.metric import asymmetry_ratio, cost_lower_bound  # noqa: E402
 from directional_cost_core.ramp import RampParams  # noqa: E402
 from directional_cost_core.ramp_profile import load_ramp_profiles  # noqa: E402
@@ -47,6 +52,7 @@ from directional_cost_core.rules import load_rules  # noqa: E402
 
 SEED = 20261223
 N = 10000
+FROZEN_PSI = [k * math.pi / 4 for k in range(8)] + [0.3, -2.0]
 
 
 def fmt(v):
@@ -228,6 +234,27 @@ def main():
                f'w = {f2.centerline_w:g}; valores float32 lidos do .bin).'],
               ['c0', 'x0', 'y0', 'x1', 'y1', 'cost'], e2rows)
 
+    # costmap congelado (I8.1)
+    cm_yaml = os.path.join(REPO, 'experiments', 'data', 'costmap_global_planning.yaml')
+    cm_meta = yaml.safe_load(open(cm_yaml))
+    costs = np.fromfile(os.path.join(os.path.dirname(cm_yaml), cm_meta['data_file']),
+                        dtype=np.uint8).reshape(cm_meta['size_y'], cm_meta['size_x'])
+    frows, fhdr, maps = [], [], []
+    for name in ('warehouse', 'ring'):
+        ff = load_field(os.path.join(REPO, 'directional_cost_bringup', 'config', f'field_{name}.yaml'))
+        for k, psi in enumerate(FROZEN_PSI):
+            out, rep = frozen_costmap(ff, costs, psi)
+            maps.append(out)
+            frows.append([name, k, psi, rep.cells_free, rep.cells_changed, rep.below_1, rep.above_252])
+    np.concatenate(maps).astype(np.uint8).tofile(os.path.join(args.out_dir, 'golden_frozen.bin'))
+    with open(os.path.join(args.out_dir, 'golden_frozen.csv'), 'w') as f:
+        f.write('# GERADO por directional_cost_core/scripts/make_golden.py (I8.1).\n'
+                '# costmap congelado de experiments/data/costmap_global_planning sobre field_<campo>.yaml do '
+                'repositorio; os mapas (uint8, size_y x size_x, nesta ordem) estao em golden_frozen.bin.\n')
+        f.write('field,k,psi,cells_free,cells_changed,below_1,above_252\n')
+        for r in frows:
+            f.write(','.join(repr(v) if isinstance(v, float) else str(v) for v in r) + '\n')
+
     qs = np.array([r[11] for r in mrows])
     nb = sum(1 for r in mrows if r[6] > 0 and r[7] > 0)
     print(f'golden_metric.csv: {len(mrows)} casos; q de {qs.min():.4f} a {qs.max():.4f}; '
@@ -236,6 +263,9 @@ def main():
     print(f'  destino por tipo de celula: {classify(fld, erows)}')
     print(f'golden_edges_v2.csv: {len(e2rows)} arestas; sorteio do destino: {counts2}')
     print(f'  destino por tipo de celula: {classify(f2, e2rows)}')
+    print(f'golden_frozen: {len(maps)} costmaps congelados (campo, k, psi, livres, mudadas, C < 1, m\' > 252):')
+    for r in frows:
+        print('  ', r)
     print(f'arquivos em {args.out_dir}')
 
 

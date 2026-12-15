@@ -3,7 +3,9 @@
 // (a) custo direcional desligado (padrao): caminho celula a celula, custo (g do no final e
 //     soma de getTraversalCost), nos expandidos e plano suavizado identicos, bit a bit;
 // (b) custo direcional ligado com um campo nulo (experiments/data/field_empty: kappa = 0,
-//     grad h = 0, C_min = 1): mesmos caminhos e nos expandidos, custo final a 1e-9.
+//     grad h = 0, C_min = 1): mesmos caminhos e nos expandidos, custo final a 1e-9;
+// (c) campo congelado (I8.1) com o campo nulo, em varias direcoes psi: o costmap congelado e
+//     igual ao original e o Smac original sobre ele da os planos da referencia, bit a bit.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -15,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "directional_cost_cpp/frozen.hpp"
 #include "directional_cost_experiments/smac2d_offline.hpp"
 
 namespace dce = directional_cost_experiments;
@@ -80,10 +83,23 @@ dce::Smac2DParams planning_params(bool empty_field)
 
 // empty_field = false: teste (a), exige igualdade bit a bit.
 // empty_field = true: teste (b), caminho e nos identicos e custo final a 1e-9.
-void check_set(const std::string & set, bool empty_field)
+// frozen_psi (rad, nao NaN): teste (c), costmap congelado com o campo nulo, Smac original.
+void check_set(const std::string & set, bool empty_field, double frozen_psi = std::nan(""))
 {
   const std::string ref = kRepo + "/experiments/reference/smac2d_original/" + set;
   auto costmap = dce::load_costmap(kRepo + "/experiments/data/costmap_global_planning.yaml");
+  if (!std::isnan(frozen_psi)) {
+    ASSERT_FALSE(empty_field);
+    const directional_cost_cpp::DirectionalField f(kRepo + "/experiments/data/field_empty.yaml");
+    const auto orig = dce::load_costmap(kRepo + "/experiments/data/costmap_global_planning.yaml");
+    const auto rep = directional_cost_cpp::freeze_costmap(
+      f, costmap->getCharMap(), static_cast<int>(costmap->getSizeInCellsX()),
+      static_cast<int>(costmap->getSizeInCellsY()), frozen_psi, f.w());
+    EXPECT_EQ(rep.cells_changed, 0u);
+    const std::size_t n = static_cast<std::size_t>(costmap->getSizeInCellsX()) * costmap->getSizeInCellsY();
+    ASSERT_TRUE(std::equal(costmap->getCharMap(), costmap->getCharMap() + n, orig->getCharMap()))
+      << "costmap congelado com o campo nulo diferente do original, psi " << frozen_psi;
+  }
   const auto params = planning_params(empty_field);
   ASSERT_EQ(params.directional_cost_enabled, empty_field);
   dce::Smac2DOffline planner(costmap.get(), params);
@@ -168,6 +184,14 @@ TEST(Smac2DReference, ParesAleatorios200) {check_set("random_200", false);}
 // (b) custo direcional ligado com campo nulo
 TEST(Smac2DCampoNulo, ParesDasEstacoes) {check_set("stations", true);}
 TEST(Smac2DCampoNulo, ParesAleatorios200) {check_set("random_200", true);}
+// (c) campo congelado com o campo nulo: Smac original sobre o costmap congelado
+TEST(Smac2DCongeladoCampoNulo, ParesDasEstacoesEmQuatroDirecoes)
+{
+  for (double psi : {0.0, 1.5707963267948966, 2.0, -2.5}) {
+    check_set("stations", false, psi);
+  }
+}
+TEST(Smac2DCongeladoCampoNulo, ParesAleatorios200) {check_set("random_200", false, 0.3);}
 
 TEST(Smac2DCampoNulo, GradeDiferenteEhRecusada)
 {

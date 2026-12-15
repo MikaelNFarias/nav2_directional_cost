@@ -17,9 +17,20 @@
 // de outra execucao (os planos do Smac original, por exemplo) e grava directional.csv com
 // comprimento e custo direcional (edge_cost, celula de destino) do plano novo e do plano
 // de referencia avaliados no mesmo campo.
+// --frozen-heading <psi em graus> (I8.1, campo congelado, estilo Jeong et al.): converte o
+// costmap com o campo (--directional-field, ou o field_file dos parametros) na direcao fixa
+// psi (m' = 252 (C(u_psi) - 1) / w, directional_cost_cpp/frozen.hpp), roda o Smac ORIGINAL
+// (custo direcional desligado) sobre o costmap congelado e grava:
+//   frozen_costmap.{yaml,bin}: o costmap congelado e as contagens (celulas mudadas,
+//                              saturadas em 0 com C < 1 e em 252);
+//   frozen_cost.csv          : comprimento e custo do plano no campo completo (edge_cost,
+//                              celula de destino, c0 do costmap ORIGINAL).
+// Com --reference, directional.csv compara do mesmo jeito o plano congelado com a referencia.
 #include <sys/stat.h>
 
 #include <algorithm>
+#include <cmath>
+#include <memory>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -30,6 +41,7 @@
 #include <string>
 #include <vector>
 
+#include "directional_cost_cpp/frozen.hpp"
 #include "directional_cost_experiments/smac2d_offline.hpp"
 
 namespace dce = directional_cost_experiments;
@@ -137,7 +149,7 @@ int usage()
 {
   std::cerr << "uso: smac2d_offline --costmap <yaml> --params <nav2_params.yaml> --pairs <csv> --out <dir>"
     " [--planner-id GridBased] [--directional-field <campo.yaml> | --no-directional]"
-    " [--reference <dir>]\n";
+    " [--reference <dir>] [--frozen-heading <graus>]\n";
   return 2;
 }
 
@@ -148,6 +160,8 @@ int main(int argc, char ** argv)
   std::string costmap_yaml, params_yaml, pairs_csv, out_dir, planner_id = "GridBased", field_override;
   bool no_directional = false;
   std::string reference_dir;
+  bool frozen = false;
+  double frozen_deg = 0.0;
   for (int k = 1; k < argc; ++k) {
     const std::string a = argv[k];
     if (a == "--no-directional") {
@@ -169,6 +183,9 @@ int main(int argc, char ** argv)
       reference_dir = argv[++k];
     } else if (a == "--directional-field") {
       field_override = argv[++k];
+    } else if (a == "--frozen-heading") {
+      frozen = true;
+      frozen_deg = std::stod(argv[++k]);
     } else if (a == "--planner-id") {
       planner_id = argv[++k];
     } else {
@@ -190,15 +207,74 @@ int main(int argc, char ** argv)
       params.directional_cost_enabled = false;
     }
     const auto pairs = read_pairs(pairs_csv);
-    dce::Smac2DOffline planner(costmap.get(), params);
     mkdirs(out_dir);
+
+    // Campo congelado (I8.1): o campo so entra no costmap; o Smac roda sem custo direcional.
+    // O custo no campo completo e avaliado com o costmap original (orig_costmap).
+    auto orig_costmap = dce::load_costmap(costmap_yaml);
+    std::unique_ptr<directional_cost_cpp::DirectionalField> frozen_field;
+    directional_cost_cpp::FrozenReport frep;
+    const double psi = frozen_deg * directional_cost_cpp::kPi / 180.0;
+    if (frozen) {
+      const std::string ff = !field_override.empty() ? field_override : params.directional_field_file;
+      if (ff.empty() || no_directional) {
+        throw std::runtime_error("--frozen-heading precisa de um campo (--directional-field)");
+      }
+      frozen_field = std::make_unique<directional_cost_cpp::DirectionalField>(ff);
+      nav2_smac_planner::checkDirectionalGrid(*frozen_field, *costmap);
+      if (std::abs(frozen_field->w() - params.cost_travel_multiplier) > 1e-12) {
+        throw std::runtime_error(
+                "--frozen-heading: o w do campo (" + std::to_string(frozen_field->w()) +
+                ") nao e o cost_travel_multiplier do Smac (" +
+                std::to_string(params.cost_travel_multiplier) + ")");
+      }
+      frep = directional_cost_cpp::freeze_costmap(
+        *frozen_field, costmap->getCharMap(), static_cast<int>(costmap->getSizeInCellsX()),
+        static_cast<int>(costmap->getSizeInCellsY()), psi, frozen_field->w());
+      params.directional_cost_enabled = false;
+      params.directional_field_file = ff;
+      const std::size_t n = static_cast<std::size_t>(costmap->getSizeInCellsX()) *
+        costmap->getSizeInCellsY();
+      std::ofstream(out_dir + "/frozen_costmap.bin", std::ios::binary).write(
+        reinterpret_cast<const char *>(costmap->getCharMap()), static_cast<std::streamsize>(n));
+      std::ofstream fy(out_dir + "/frozen_costmap.yaml");
+      fy << "# GERADO por smac2d_offline --frozen-heading (I8.1): costmap congelado na direcao psi,\n"
+         << "# m' = 252 (C(u_psi) - 1) / w nas celulas livres, saturado em [0, 252]\n"
+         << "format_version: 1\ndescription: costmap congelado (campo " << ff << ", de " << costmap_yaml << ")\n"
+         << "data_file: frozen_costmap.bin\ndtype: uint8\n"
+         << "layout: size_y x size_x, indice i + j * size_x, linha 0 = menor y\n"
+         << "resolution: " << fmt("%.17g", costmap->getResolution()) << "\norigin:\n- "
+         << fmt("%.17g", costmap->getOriginX()) << "\n- " << fmt("%.17g", costmap->getOriginY()) << "\n"
+         << "size_x: " << costmap->getSizeInCellsX() << "\nsize_y: " << costmap->getSizeInCellsY() << "\n"
+         << "frozen:\n  psi_deg: " << fmt("%.17g", frozen_deg) << "\n  psi_rad: " << fmt("%.17g", psi)
+         << "\n  w: " << fmt("%.17g", frep.w) << "\n  cells_free: " << frep.cells_free
+         << "\n  cells_changed: " << frep.cells_changed << "\n  saturated_0_C_below_1: " << frep.below_1
+         << "\n  saturated_252: " << frep.above_252 << "\n";
+      std::cout << "costmap congelado em psi = " << fmt("%g", frozen_deg) << " graus: " << frep.cells_free
+                << " celulas livres, " << frep.cells_changed << " mudadas, " << frep.below_1
+                << " saturadas em 0 (C < 1), " << frep.above_252 << " saturadas em 252\n";
+    }
+    dce::Smac2DOffline planner(costmap.get(), params);
+    const directional_cost_cpp::DirectionalField * eval_field =
+      frozen ? frozen_field.get() : planner.field();
+    std::ofstream frozen_csv;
+    if (frozen) {
+      frozen_csv.open(out_dir + "/frozen_cost.csv");
+      frozen_csv << "# GERADO por smac2d_offline --frozen-heading " << fmt("%.17g", frozen_deg)
+                 << ": Smac original sobre o costmap congelado; custo do plano no campo completo "
+                 << params.directional_field_file << " (soma de edge_cost, celula de destino, c0 = 1 + w*m/252 "
+                 "com o costmap original " << costmap_yaml << "; c0_1: c0 = 1)\n"
+                 << "pair,ok,len_raw_m,len_smoothed_m,dcost_raw,dcost_smoothed,dcost_raw_c0_1\n";
+    }
 
     std::ofstream sum(out_dir + "/summary.csv"), paths(out_dir + "/paths.csv"),
     smooth(out_dir + "/smoothed.csv");
     const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline: costmap " +
       costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv +
       ", custo direcional " + (planner.directional() ? "LIGADO (" + params.directional_field_file + ")" :
-      std::string("desligado")) + "\n";
+      std::string("desligado")) +
+      (frozen ? "; costmap CONGELADO em psi = " + fmt("%.17g", frozen_deg) + " graus com o campo " +
+      params.directional_field_file : std::string()) + "\n";
     sum << hdr << "# custos em unidades do Smac (celulas); goal_cost = g do no final no A*;"
       " path_cost = soma de Node2D::getTraversalCost; tempos variam de uma execucao para outra\n"
       << "pair,ok,error,start_i,start_j,goal_i,goal_j,n_cells,length_raw_m,length_smoothed_m,"
@@ -210,8 +286,8 @@ int main(int argc, char ** argv)
     std::map<std::string, std::vector<std::pair<double, double>>> ref_raw, ref_smooth;
     std::ofstream dirf;
     if (!reference_dir.empty()) {
-      if (!planner.directional()) {
-        throw std::runtime_error("--reference exige o custo direcional ligado");
+      if (!planner.directional() && !frozen) {
+        throw std::runtime_error("--reference exige o custo direcional ligado (ou --frozen-heading)");
       }
       for (const auto & row : read_rows(reference_dir + "/paths.csv")) {
         const auto pose = nav2_smac_planner::getWorldCoords(
@@ -250,8 +326,18 @@ int main(int argc, char ** argv)
         smooth << pr.name << ',' << k << ',' << fmt("%.17g", r.smoothed[k].first) << ','
                << fmt("%.17g", r.smoothed[k].second) << '\n';
       }
+      if (frozen_csv.is_open()) {
+        const auto & f = *eval_field;
+        const float w = static_cast<float>(params.cost_travel_multiplier);
+        frozen_csv << pr.name << ',' << (r.ok ? 1 : 0) << ',' << fmt("%.17g", r.length_raw_m) << ','
+                   << fmt("%.17g", r.length_smoothed_m) << ','
+                   << fmt("%.17g", dce::directional_cost(f, *orig_costmap, w, r.raw, true)) << ','
+                   << fmt("%.17g", dce::directional_cost(f, *orig_costmap, w, r.smoothed, true)) << ','
+                   << fmt("%.17g", dce::directional_cost(f, *orig_costmap, w, r.raw, false)) << '\n';
+      }
       if (dirf.is_open()) {
-        const auto & f = *planner.field();
+        const auto & f = *eval_field;
+        const auto & costmap = orig_costmap;
         const float w = static_cast<float>(params.cost_travel_multiplier);
         const auto & orr = ref_raw[pr.name];
         const auto & ors = ref_smooth[pr.name];

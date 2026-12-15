@@ -646,3 +646,38 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   único com integral de b acima de 1 m no I6.6.
 - **Situação:** registrado. É um caso de meta dentro do corredor e no sentido
   contrário ao da mão. Pode pedir uma regra de aproximação, ou um γ maior, a decidir.
+
+## P22. O campo congelado satura: perde o desconto abaixo de c0 e o custo acima de 1 + w
+
+- **Data:** 2026-12-15 (I8.1)
+- **O que aconteceu:** o costmap congelado só representa custos de 1 a 1 + w (m' de 0 a
+  252). Sobre o costmap global de `experiments/data` (32 184 células livres):
+
+  | Campo | ψ | Mudadas | Saturadas em 0 (C < 1) | Saturadas em 252 |
+  |---|---|---|---|---|
+  | armazém | 0° | 8 760 | 0 | 3 444 |
+  | armazém | 45° | 14 522 | 208 | 3 158 |
+  | armazém | 90° | 14 522 | 254 | 2 772 |
+  | armazém | 180° | 9 846 | 258 | 3 234 |
+  | armazém | 270° | 14 522 | 254 | 2 772 |
+  | anel | 0° | 13 638 | 0 | 3 848 |
+  | anel | 45° | 18 486 | 209 | 3 204 |
+  | anel | 90° | 16 616 | 254 | 2 860 |
+  | anel | 180° | 14 724 | 258 | 3 638 |
+  | anel | 270° | 16 280 | 254 | 4 054 |
+
+  As 10 direções do golden estão em `directional_cost_cpp/test/data/golden_frozen.csv`.
+  Os costmaps congelados das execuções do anel estão em
+  `experiments/results/I8.1/ring_psi{000,180}/stations/frozen_costmap.yaml`.
+- **Causa:**
+  - C < 1 só acontece descendo as rampas (ε − δ < 0 com inclinação): o original não
+    tem custo abaixo de 1, então o desconto vira m' = 0.
+  - C > 1 + w (= 3 com w = 2): andar contra ou de lado num corredor onde o costmap já
+    tem m > 0 (a inflação perto das paredes: contra, C = 3·c0; de lado, 2·c0, que passa
+    de 3 com m > 63), e subir ou andar de lado nas rampas. Nenhuma célula saturada tem
+    b > 0.
+- **O que foi feito:** nada; é o limite do método congelado. A conversão conta e grava
+  as saturadas (`frozen_costmap.yaml`, campo `frozen`).
+- **Situação:** registrado, para a comparação com Jeong et al. Com a saturação em 252,
+  o congelado não distingue "contra" de "contra perto da parede", e com a saturação em
+  0 não vê a vantagem de descer a rampa.

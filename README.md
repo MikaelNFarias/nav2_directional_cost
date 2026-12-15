@@ -485,6 +485,47 @@ estações saíram da linha central (y = 3,975/4,025) para y = 3,675–3,725 (m�
 modo planejamento (`experiments/results/I6.6/warehouse/nav2_live_plans.json`, 295 poses)
 é idêntico ao da ferramenta offline. Ver P17 e P21 no diário.
 
+## Campo congelado no modo planejamento (I8.1)
+
+Para comparar com o método de Jeong et al., o campo pode ser "congelado" numa direção
+fixa ψ e virar um costmap comum, que o Smac original (sem custo direcional) usa. Em cada
+célula livre (m ≤ 252):
+
+m' = 252·(C(u_ψ) − 1)/w, arredondado (floor(x + 0,5)) e saturado em [0, 252],
+
+com C a métrica combinada da célula, avaliada com o c0' da própria célula (c0 = 1 + w·m/252,
+com o m original). Assim o original, que usa 1 + w·m'/252 em qualquer direção, vê em cada
+célula o custo do campo na direção ψ. Células inscritas, letais e desconhecidas ficam
+como estão. Onde não há campo, C = c0 e m' = m. A conversão está em Python
+(`directional_cost_core.frozen.frozen_costmap`) e em C++
+(`directional_cost_cpp/frozen.hpp`, `freeze_costmap`). As duas dão o mesmo costmap nos 20
+casos do golden (2 campos × 10 direções, 960 000 células).
+
+Na ferramenta offline, `--frozen-heading <graus>` congela o costmap com o campo de
+`--directional-field` e roda o Smac original sobre ele:
+
+```bash
+ros2 run directional_cost_experiments smac2d_offline \
+  --costmap experiments/data/costmap_global_planning.yaml \
+  --params directional_cost_bringup/config/nav2_params_burger_planning.yaml \
+  --pairs experiments/pairs/stations.csv \
+  --directional-field directional_cost_bringup/config/field_ring.yaml \
+  --frozen-heading 0 --reference experiments/reference/smac2d_original/stations \
+  --out experiments/results/I8.1/ring_psi000/stations
+```
+
+Além dos arquivos de sempre, ela grava `frozen_costmap.{yaml,bin}` (o costmap congelado e
+as contagens de células mudadas e saturadas) e `frozen_cost.csv` (o custo de cada plano
+no campo completo, com `edge_cost` na célula de destino e o c0 do costmap original).
+O w do campo tem de ser o `cost_travel_multiplier` do Smac.
+
+Com o campo vazio, o costmap congelado é igual ao original para qualquer ψ e os planos
+batem bit a bit com a referência do I6.1 (`Smac2DCongeladoCampoNulo`). A comparação dos
+três métodos no anel (S1 → S4 com ψ = 0°, S4 → S1 com ψ = 180°) está em
+`docs/evidencias/I8.1/` (`python3 experiments/scripts/plot_frozen_i81.py`). As células
+saturadas estão no P22 do diário. A camada do ROS que leva o congelado ao Gazebo ainda
+não existe.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano
