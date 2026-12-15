@@ -1,0 +1,27 @@
+# GERADO por experiments/scripts/capture_costmap.py (I6.1).
+format_version: 1
+description: costmap global congelado (modo planejamento), valores 0-255 de Costmap2D
+data_file: costmap_global_planning.bin
+dtype: uint8
+layout: size_y x size_x, indice i + j * size_x, linha 0 = menor y
+resolution: 0.05000000074505806
+origin:
+- 0.0
+- 0.0
+size_x: 300
+size_y: 160
+frame_id: map
+layer: master
+source:
+  topic: /global_costmap/costmap_raw
+  map: warehouse.yaml
+  params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+  stamp:
+  - 6
+  - 400000000
+counts:
+  free_0: 17732
+  inscribed_253: 5552
+  lethal_254: 3568
+  unknown_255: 6696
+  cost_1_252: 14452

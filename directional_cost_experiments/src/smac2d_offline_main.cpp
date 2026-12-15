@@ -1,0 +1,189 @@
+// smac2d_offline: roda a busca do SmacPlanner2D sobre um costmap congelado para uma lista
+// de pares e grava os planos (I6.1).
+//
+//   smac2d_offline --costmap experiments/data/costmap_global_planning.yaml
+//     --params directional_cost_bringup/config/nav2_params_burger_planning.yaml
+//     --pairs experiments/pairs/stations.csv --out experiments/reference/smac2d_original/stations
+//
+// Arquivo de pares (CSV; linhas com '#' sao comentario): name,sx,sy,gx,gy em metros.
+// Saida em --out:
+//   summary.csv  : um plano por linha (celulas, comprimento, custo, nos expandidos, tempo)
+//   paths.csv    : caminho da busca, celula a celula (pair,k,i,j)
+//   smoothed.csv : plano final depois do suavizador (pair,k,x,y), como o Nav2 devolve
+#include <sys/stat.h>
+
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "directional_cost_experiments/smac2d_offline.hpp"
+
+namespace dce = directional_cost_experiments;
+
+namespace
+{
+
+struct Pair
+{
+  std::string name;
+  double sx, sy, gx, gy;
+};
+
+std::vector<Pair> read_pairs(const std::string & path)
+{
+  std::ifstream f(path);
+  if (!f) {
+    throw std::runtime_error("nao abriu " + path);
+  }
+  std::vector<Pair> out;
+  std::string line;
+  bool header = true;
+  while (std::getline(f, line)) {
+    if (line.empty() || line[0] == '#') {
+      continue;
+    }
+    if (header) {
+      header = false;
+      if (line.rfind("name,", 0) == 0) {
+        continue;
+      }
+    }
+    std::stringstream ss(line);
+    Pair p;
+    std::string tok;
+    std::getline(ss, p.name, ',');
+    double * v[4] = {&p.sx, &p.sy, &p.gx, &p.gy};
+    for (double * d : v) {
+      if (!std::getline(ss, tok, ',')) {
+        throw std::runtime_error("linha invalida em " + path + ": " + line);
+      }
+      *d = std::stod(tok);
+    }
+    out.push_back(p);
+  }
+  return out;
+}
+
+void mkdirs(const std::string & dir)
+{
+  std::string cur;
+  std::stringstream ss(dir);
+  std::string part;
+  if (!dir.empty() && dir[0] == '/') {
+    cur = "/";
+  }
+  while (std::getline(ss, part, '/')) {
+    if (part.empty()) {
+      continue;
+    }
+    cur += part + "/";
+    if (mkdir(cur.c_str(), 0775) != 0 && errno != EEXIST) {
+      throw std::runtime_error("nao criou " + cur + ": " + std::strerror(errno));
+    }
+  }
+}
+
+std::string fmt(const char * f, double v)
+{
+  char b[64];
+  std::snprintf(b, sizeof(b), f, v);
+  return b;
+}
+
+int usage()
+{
+  std::cerr << "uso: smac2d_offline --costmap <yaml> --params <nav2_params.yaml> --pairs <csv> --out <dir>"
+    " [--planner-id GridBased] [--repeat N]\n";
+  return 2;
+}
+
+}  // namespace
+
+int main(int argc, char ** argv)
+{
+  std::string costmap_yaml, params_yaml, pairs_csv, out_dir, planner_id = "GridBased";
+  for (int k = 1; k < argc; ++k) {
+    const std::string a = argv[k];
+    if (k + 1 >= argc) {
+      return usage();
+    }
+    if (a == "--costmap") {
+      costmap_yaml = argv[++k];
+    } else if (a == "--params") {
+      params_yaml = argv[++k];
+    } else if (a == "--pairs") {
+      pairs_csv = argv[++k];
+    } else if (a == "--out") {
+      out_dir = argv[++k];
+    } else if (a == "--planner-id") {
+      planner_id = argv[++k];
+    } else {
+      return usage();
+    }
+  }
+  if (costmap_yaml.empty() || params_yaml.empty() || pairs_csv.empty() || out_dir.empty()) {
+    return usage();
+  }
+
+  try {
+    auto costmap = dce::load_costmap(costmap_yaml);
+    const auto params = dce::Smac2DParams::from_nav2_yaml(params_yaml, planner_id);
+    const auto pairs = read_pairs(pairs_csv);
+    dce::Smac2DOffline planner(costmap.get(), params);
+    mkdirs(out_dir);
+
+    std::ofstream sum(out_dir + "/summary.csv"), paths(out_dir + "/paths.csv"),
+    smooth(out_dir + "/smoothed.csv");
+    const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline (I6.1): costmap " +
+      costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv + "\n";
+    sum << hdr << "# custos em unidades do Smac (celulas); goal_cost = g do no final no A*;"
+      " path_cost = soma de Node2D::getTraversalCost; tempos variam de uma execucao para outra\n"
+      << "pair,ok,error,start_i,start_j,goal_i,goal_j,n_cells,length_raw_m,length_smoothed_m,"
+      "goal_cost,path_cost,expanded,search_ms,total_ms,smoother_ok\n";
+    paths << hdr << "pair,k,i,j\n";
+    smooth << hdr << "pair,k,x,y\n";
+
+    double t_sum = 0.0, it_sum = 0.0;
+    int n_ok = 0;
+    for (const auto & pr : pairs) {
+      const dce::PlanResult r = planner.plan(pr.sx, pr.sy, pr.gx, pr.gy);
+      sum << pr.name << ',' << (r.ok ? 1 : 0) << ',' << r.error << ',' << r.start.i << ',' << r.start.j
+          << ',' << r.goal.i << ',' << r.goal.j << ',' << r.cells.size() << ','
+          << fmt("%.17g", r.length_raw_m) << ',' << fmt("%.17g", r.length_smoothed_m) << ','
+          << fmt("%.9g", r.goal_cost) << ',' << fmt("%.9g", r.path_cost) << ',' << r.iterations << ','
+          << fmt("%.4f", r.search_ms) << ',' << fmt("%.4f", r.total_ms) << ',' << (r.smoother_ok ? 1 : 0)
+          << '\n';
+      for (std::size_t k = 0; k < r.cells.size(); ++k) {
+        paths << pr.name << ',' << k << ',' << r.cells[k].i << ',' << r.cells[k].j << '\n';
+      }
+      for (std::size_t k = 0; k < r.smoothed.size(); ++k) {
+        smooth << pr.name << ',' << k << ',' << fmt("%.17g", r.smoothed[k].first) << ','
+               << fmt("%.17g", r.smoothed[k].second) << '\n';
+      }
+      if (r.ok) {
+        ++n_ok;
+        t_sum += r.total_ms;
+        it_sum += r.iterations;
+      }
+      std::cout << pr.name << ": " << (r.ok ? "ok" : "FALHOU (" + r.error + ")") << ", "
+                << r.cells.size() << " celulas, " << fmt("%.3f", r.length_smoothed_m) << " m, custo "
+                << fmt("%.6g", r.path_cost) << ", " << r.iterations << " nos, "
+                << fmt("%.2f", r.total_ms) << " ms\n";
+    }
+    std::cout << "planos: " << pairs.size() << ", com sucesso: " << n_ok;
+    if (n_ok > 0) {
+      std::cout << "; tempo medio " << fmt("%.2f", t_sum / n_ok) << " ms; nos expandidos medios "
+                << fmt("%.1f", it_sum / n_ok);
+    }
+    std::cout << "\nsaida em " << out_dir << std::endl;
+  } catch (const std::exception & e) {
+    std::cerr << "erro: " << e.what() << std::endl;
+    return 1;
+  }
+  return 0;
+}

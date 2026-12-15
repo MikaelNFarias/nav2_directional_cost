@@ -13,6 +13,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | `directional_cost_cpp` | Biblioteca C++17 só de cabeçalhos, equivalente ao núcleo em Python: leitura do arquivo do campo (`field.hpp`, cinco canais por célula ou por ponto, campo zero fora da grade), métrica combinada, custo de Randers, q e limite inferior (`metric.hpp`), e `edge_cost`, o custo de um trecho avaliado na célula de destino, a mesma de onde o Smac lê o costmap (Seção 4.1). Usa só yaml-cpp, sem ROS, e não aloca memória nas funções de custo. |
 | `directional_cost_ros` | Nós ROS 2 do custo direcional. Por enquanto, o `field_visualizer`, que lê o arquivo do campo e publica as setas κ·e e ∇h (`/directional_field/arrows`) e o q com c0 = 1 (`/directional_field/q`) para o RViz. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
+| `directional_cost_experiments` | Ferramentas dos experimentos. Por enquanto, o `smac2d_offline`, que roda a busca do SmacPlanner2D (a mesma `libnav2_smac_planner_2d.so` do plugin) sobre um costmap congelado, fora da pilha do Nav2. |
 
 ## Testes do núcleo do custo
 
@@ -277,6 +278,57 @@ ros2 launch directional_cost_bringup simulation.launch.py show_field:=true
 
 O grupo "Campo direcional" vem ligado em `warehouse.rviz` e desligado em
 `warehouse_capture.rviz`, onde pode ser ligado no painel Displays.
+
+## Planejamento offline e planos de referência
+
+A pasta `experiments/` tem os dados e os resultados dos experimentos de planejamento,
+com os scripts que os geram:
+
+| Caminho | Conteúdo |
+|---|---|
+| `experiments/data/costmap_global_planning.{yaml,bin}` | Costmap global congelado do modo planejamento: valores 0–255, grade do mapa, `uint8` com índice i + j·W. |
+| `experiments/pairs/stations.csv`, `random_200.csv` | Pares início/objetivo: os 12 pares ordenados entre S1 e S4, e 200 pares aleatórios entre células de custo 0 (semente 20261215, a 1 m ou mais um do outro). |
+| `experiments/reference/smac2d_original/` | Planos do Smac 2D original para esses pares (`summary.csv`, `paths.csv`, `smoothed.csv`) e os 12 planos pedidos ao Nav2 em execução (`nav2_live_station_plans.json`). |
+
+**1. Congelar o costmap.** Com a simulação no ar em modo planejamento
+(`planning_mode:=true`), o script grava o costmap e confere a faixa de custo zero dos
+corredores:
+
+```bash
+python3 experiments/scripts/capture_costmap.py
+```
+
+**2. Rodar a ferramenta.** O `smac2d_offline` lê o costmap e os parâmetros do
+`GridBased` no mesmo arquivo de parâmetros do Nav2: `cost_travel_multiplier`,
+`allow_unknown`, tolerância, limites de iterações e de tempo e o suavizador. Depois
+repete os passos de `SmacPlanner2D::configure` e `createPlan`.
+
+```bash
+ros2 run directional_cost_experiments smac2d_offline \
+  --costmap experiments/data/costmap_global_planning.yaml \
+  --params directional_cost_bringup/config/nav2_params_burger_planning.yaml \
+  --pairs experiments/pairs/stations.csv --out experiments/reference/smac2d_original/stations
+```
+
+Para cada par, a saída tem:
+
+- o caminho da busca, célula a célula;
+- o plano suavizado;
+- o comprimento;
+- o custo, de duas formas: o g do nó final no A* e a soma de
+  `Node2D::getTraversalCost`, que são iguais;
+- os nós expandidos;
+- o tempo.
+
+**3. Conferir com o Nav2.** Os outros scripts geram os pares
+(`make_pairs.py`), pedem os 12 planos ao Nav2 em execução
+(`live_station_plans.py`) e comparam os dois lados ponto a ponto
+(`compare_live.py`).
+
+O teste `test_smac2d_reference` (`colcon test --packages-select
+directional_cost_experiments`) refaz os 212 planos e exige igualdade bit a bit com a
+referência. Depois da modificação do Smac, com o custo direcional desligado, ele é o
+teste de comportamento idêntico ao original.
 
 ## Capturas para o texto
 

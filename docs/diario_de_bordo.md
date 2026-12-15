@@ -373,3 +373,27 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
     x = 0,8 e x = 1,575.
 - **Evidências:** `docs/evidencias/I3/campo_anel.png`.
 - **Situação:** resolvido.
+
+## P13. As estações caem uma célula abaixo e à esquerda no planejador
+
+- **Data:** 2026-12-15 (I6.1)
+- **O que aconteceu:** pedindo o plano de S1 (1,0, 0,8) a S3 (14,0, 0,8), o Smac começa
+  na célula (19, 15), centro (0,975, 0,775), e termina na (279, 15), centro
+  (13,975, 0,775). Pela conta com 0,05 exato, seriam as células (20, 16) e (280, 16).
+- **Causa:** a resolução do costmap vem do mapa em float32: 0,05000000074505806, e não
+  0,05. O `worldToMap` do Costmap2D trunca (x − origem)/resolução. Para coordenadas
+  que são múltiplos exatos de 0,05, o resultado fica um pouco abaixo do inteiro
+  (1,0/0,0500000007 = 19,9999997) e vai para a célula anterior. Isso vale para as
+  quatro estações: S1 → (19, 15), S2 → (19, 143), S3 → (279, 15), S4 → (279, 143).
+  Cada plano começa e termina a 2,5 cm em x e em y da estação.
+- **O que foi feito:**
+  - nada no Nav2, que se comporta assim também em execução: o plano do I9c tem
+    exatamente essas células;
+  - o costmap congelado guarda a resolução como o Costmap2D a usa
+    (0,05000000074505806), para a ferramenta offline reproduzir o mesmo arredondamento;
+  - os pares aleatórios usam o centro da célula, que não sofre esse efeito.
+- **Verificação:** com essa resolução, os 12 planos entre estações da ferramenta
+  offline são idênticos, bit a bit, aos pedidos ao Nav2 em execução, e o S1 → S3 e o
+  S3 → S1 são idênticos aos do I9c.
+- **Situação:** registrado. Ao comparar caminhos com as coordenadas das estações,
+  usar as células acima.
