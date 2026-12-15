@@ -1,0 +1,22 @@
+# Experimento E7 ampliado (I10.5, modo planejamento): corredor C com a lombada, no armazem
+# padrao (lambda = 2), com os tres metodos. Pares: 50 aleatorios com inicio e objetivo em
+# celulas livres (custo 0) do corredor C (semente 20261218, >= 1 m) e os seus inversos (Cnnni),
+# mais os 12 pares de estacoes (S2 <-> S4 entre eles).
+# Rodar (da raiz do repositorio, com o workspace carregado):
+#   ros2 run directional_cost_experiments run_experiment experiments/config/E7.yaml
+experiment: E7
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse: directional_cost_bringup/config/field_warehouse.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  corridor_c_100: experiments/pairs/corridor_c_50_ida_volta.csv
+methods: [original, congelado, completo]
+frozen:
+  # rumo principal: direcao do primeiro passo do caminho bruto do plano completo do par
+  heading: primeiro_passo_completo
+  # sem sensibilidade a rumos fixos neste experimento
+  sensitivity_deg: []
+  sensitivity_pair_sets: []

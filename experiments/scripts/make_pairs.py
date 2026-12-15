@@ -7,7 +7,10 @@
   congelado (custo 0), no centro da celula, com inicio e objetivo distintos e a pelo
   menos 1 m um do outro;
 - random_200_ida_volta.csv (I10.2): os mesmos 200 pares e os seus inversos (Rnnni, inicio e
-  objetivo trocados), 400 pares.
+  objetivo trocados), 400 pares;
+- corridor_c_50_ida_volta.csv (I10.5, E7): 50 pares aleatorios (semente propria, SEED_C)
+  com inicio e objetivo em celulas livres de custo 0 dentro do corredor C (retangulo das
+  regras, CORRIDOR_C), a pelo menos 1 m um do outro, e os seus inversos (Cnnni).
 
 Uso (da raiz do repositorio):
     python3 experiments/scripts/make_pairs.py
@@ -25,6 +28,10 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 SEED = 20261215
 N = 200
 MIN_DIST = 1.0
+# I10.5 (E7): pares dentro do corredor C do armazem (retangulo de rules_warehouse.yaml)
+SEED_C = 20261218
+N_C = 50
+CORRIDOR_C = ((3.0, 11.0), (6.5, 7.9))
 
 
 def main():
@@ -77,6 +84,30 @@ def main():
         for r in rows:
             f.write(f'{r[0]},{r[1]!r},{r[2]!r},{r[3]!r},{r[4]!r}\n')
         for r in rows:
+            f.write(f'{r[0]}i,{r[3]!r},{r[4]!r},{r[1]!r},{r[2]!r}\n')
+    # I10.5 (E7): pares dentro do corredor C, com gerador proprio (nao muda os anteriores)
+    (cx0, cx1), (cy0, cy1) = CORRIDOR_C
+    jj, ii = np.divmod(free, W)
+    xs, ys = ox + (ii + 0.5) * res, oy + (jj + 0.5) * res
+    in_c = free[(xs >= cx0) & (xs <= cx1) & (ys >= cy0) & (ys <= cy1)]
+    rng_c = np.random.default_rng(SEED_C)
+    rows_c = []
+    while len(rows_c) < N_C:
+        a, b = rng_c.choice(in_c, 2, replace=False)
+        (ja, ia), (jb, ib) = divmod(int(a), W), divmod(int(b), W)
+        sx, sy = ox + (ia + 0.5) * res, oy + (ja + 0.5) * res
+        gx, gy = ox + (ib + 0.5) * res, oy + (jb + 0.5) * res
+        if math.hypot(gx - sx, gy - sy) < MIN_DIST:
+            continue
+        rows_c.append((f'C{len(rows_c):03d}', sx, sy, gx, gy))
+    with open(os.path.join(args.out_dir, f'corridor_c_{N_C}_ida_volta.csv'), 'w') as f:
+        f.write(f'# GERADO por experiments/scripts/make_pairs.py: {N_C} pares aleatorios entre celulas livres '
+                f'(custo 0) do corredor C (x {cx0}-{cx1}, y {cy0}-{cy1}; {in_c.size} celulas) de '
+                f'{os.path.basename(args.costmap)}, semente {SEED_C}, distancia >= {MIN_DIST} m, e os seus inversos '
+                f'(Cnnni); centro da celula, em metros\nname,sx,sy,gx,gy\n')
+        for r in rows_c:
+            f.write(f'{r[0]},{r[1]!r},{r[2]!r},{r[3]!r},{r[4]!r}\n')
+        for r in rows_c:
             f.write(f'{r[0]}i,{r[3]!r},{r[4]!r},{r[1]!r},{r[2]!r}\n')
     print(f'{len(st) * (len(st) - 1)} pares de estacoes e {len(rows)} aleatorios (de {free.size} celulas livres) '
           f'em {args.out_dir}')

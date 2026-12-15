@@ -838,3 +838,32 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **O que foi feito:** nada (sem ajuste e sem sortear pares novos).
 - **Situação:** registrado. Se o E7 precisar de mais casos, sortear pares dentro do
   corredor C é uma decisão de desenho do experimento.
+
+## P29. E7 ampliado: no corredor C, a contramão é o normal para trechos curtos
+
+- **Data:** 2026-12-15 (I10.5)
+- **O que aconteceu:** 100 pares dentro do corredor C (50 e os inversos), três métodos,
+  armazém padrão (λ = 2).
+  - **A favor da seta (−x):** os três métodos fazem o mesmo. 48 dos 50 planos passam pela
+    lombada e 2 ficam no C sem tocá-la. Nenhum tem contramão.
+  - **Contra a seta (+x):** o original e o congelado ficam no corredor C em todos os 50
+    pares, com contramão em todos (178,75 m e 179,18 m somados). O completo desvia por
+    outro corredor em 6 pares e fica no C em contramão nos outros 44 (137,20 m).
+  - **Limiar do desvio:** os 6 desvios são exatamente os pares contra a seta que
+    atravessam a lombada com deslocamento em x de 6,15 m ou mais. Até 5,85 m, o completo
+    sobe a lombada na contramão, como o original.
+  - **Custo do desvio:** com deslocamento de 6,15 m, o desvio custa 17,30 contra 18,42 do
+    original na contramão (16,44 m contra 6,17 m de caminho).
+  - **Congelado:** no sentido +x, o rumo principal (primeiro passo do completo) é 0°. O
+    costmap congelado fica então com a mesma penalidade em todo o corredor e não oferece
+    motivo para desviar. Por isso o congelado repete o original (P25).
+  - **Completo com custo um pouco maior que o original:** em 3 pares ficou ligeiramente
+    acima (C039: 11,23 contra 11,19; C025: 15,62 contra 15,56; C009i: 17,51 contra 17,46).
+    É o custo medido no plano suavizado (P24).
+  - **q máximo:** é 0,637 em quase todos os planos, porque quase todos tocam a lombada.
+- **Causa:** com λ = 2, a contramão custa 3c0 por metro. O desvio pelo B tem cerca de 9 a
+  10 m a mais. Para trechos curtos, a contramão sai mais barata que o desvio: o modelo
+  aceita contramão quando ela custa menos que a volta. É coerente com o custo, não é falha
+  da busca.
+- **O que foi feito:** nada (sem ajuste).
+- **Situação:** registrado. O limiar de cerca de 6 m depende de λ e da geometria do mapa.

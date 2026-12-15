@@ -628,12 +628,11 @@ caminhos da referência do I6.1 (original) e do I6.6 (completo).
   `experiments/results/E6/e6_rampas.csv`, `e7_corredor_c.csv` e
   `docs/evidencias/I10.4/` (tabelas e as figuras `e7_S4S2.png` e `e7_S2S4.png`).
 
-### Saídas brutas fora do Git
+### Regerar as saídas brutas
 
-A partir do I10.4, o Git guarda só os `metrics.csv`, as configurações, os campos e os
-resumos. As saídas brutas da `smac2d_offline` (`experiments/results/E6/runs/` em diante)
-estão no `.gitignore`; as do E2, E4 e E5 continuam no repositório. Para regerar (da raiz
-do repositório, com o workspace carregado):
+No I10.4 as saídas brutas ficaram fora do Git; no I10.5 elas voltaram a ser versionadas
+(decisão: subir tudo até a limpeza do I11). Para regerar as do E6 (da raiz do repositório,
+com o workspace carregado):
 
 ```bash
 python3 experiments/scripts/e6_fields_i104.py
@@ -646,6 +645,23 @@ ros2 run directional_cost_experiments run_experiment experiments/config/E6.yaml
 O `run_experiment` regera também o `metrics.csv`, que sai idêntico, exceto as colunas
 de tempo. O mesmo comando serve para E2, E4 e E5, com a configuração de cada um; o E4
 precisa antes de `python3 experiments/scripts/e4_fields_i103.py`.
+
+## E7 ampliado: pares dentro do corredor C (I10.5)
+
+- **Pares:** `experiments/scripts/make_pairs.py` grava também
+  `experiments/pairs/corridor_c_50_ida_volta.csv`.
+  - São 50 pares com início e objetivo em células livres de custo 0 do corredor C
+    (semente 20261218, pelo menos 1 m entre início e objetivo), mais os 50 inversos.
+  - Os pares anteriores saem idênticos.
+- **Execução:** `experiments/config/E7.yaml` roda os três métodos no armazém padrão,
+  incluindo também as estações. O congelado usa o rumo principal, sem sensibilidade.
+
+```bash
+ros2 run directional_cost_experiments run_experiment experiments/config/E7.yaml
+```
+
+- **Resumo:** `python3 experiments/scripts/e7_i105.py` grava
+  `experiments/results/E7/e7_corredor_c.csv` e `docs/evidencias/I10.5/e7_resumo.md`.
 
 ## Capturas para o texto
 
