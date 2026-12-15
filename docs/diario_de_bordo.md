@@ -7,7 +7,7 @@ situação. Entradas novas vão no fim. As evidências ficam em `docs/evidencias
 Etapas citadas: **I9** é o primeiro armazém gerado da especificação (quinas vivas,
 sem guarda-corpos, inflação 0,55 / 3,0). **I9b** são os ajustes feitos a partir dos
 resultados do I9 (guarda-corpos, concordância, inflação 0,45 / 8,0, modo
-planejamento).
+planejamento). **I9c** alarga o salão, os corredores e as passagens da área leste.
 
 Medições, salvo indicação contrária: TurtleBot3 Burger no Gazebo Classic 11,
 Nav2 1.1.20, `SmacPlanner2D`, pose verdadeira lida de `/gazebo/get_entity_state`.
@@ -172,8 +172,9 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   os dois sentidos foram pelo A.
 - **Evidências:** `docs/evidencias/I9b/plan_planning_mode_*_S1S3.json`,
   `*_S3S1.json` e `mapa_planos_perfis.png`.
-- **Situação:** resolvido. A faixa de custo zero no corredor A tem só 0,10 m (2
-  células); qualquer aumento de raio volta a encarecer o corredor.
+- **Situação:** resolvido no I9b, mas frágil. A faixa de custo zero no corredor A
+  tinha só 0,10 m (2 células), e qualquer aumento de raio voltava a encarecer o
+  corredor. No I9c os corredores foram alargados (ver P9).
 
 ## P6. Medição de células fantasma na rampa depende da linha percorrida
 
@@ -216,3 +217,48 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Situação:** aberto. Opções: ajustar o AMCL (`laser_max_range`, ruídos
   `alpha`), pôr referências nos corredores (pilares, paletes), ou usar a pose
   verdadeira nos experimentos que só medem o planejador.
+
+## P9. Corredores e passagens alargados (mudança de dimensões)
+
+- **Data:** 2026-12-15 (I9c)
+- **Motivo:** no I9b, a faixa de custo zero no centro do corredor A (1,0 m) tinha
+  0,10 m. Escolher o caminho mais curto dependia de ajuste fino da inflação: com
+  raio de 0,46 m ou mais, o centro já seria inflado (P5).
+- **O que mudou (só na especificação; o gerador não mudou):**
+
+  | Item | I9 / I9b | I9c |
+  |---|---|---|
+  | Salão | 14 x 7 m | 15 x 8 m |
+  | Corredor A (mão única +x) | y 0,1–1,1 (1,0 m) | y 0,1–1,5 (1,4 m) |
+  | Estante 1 | y 1,1–2,7 | y 1,5–3,0 |
+  | Corredor B (mão dupla) | y 2,7–4,3 (1,6 m), centro 3,5 | y 3,0–5,0 (2,0 m), centro 4,0 |
+  | Estante 2 | y 4,3–5,9 | y 5,0–6,5 |
+  | Corredor C (mão única −x) | y 5,9–6,9 (1,0 m) | y 6,5–7,9 (1,4 m) |
+  | Lombada | x 6,0–9,2, y 5,9–6,9 | x 6,0–9,2, y 6,5–7,9 (mesmo perfil) |
+  | Rampa leste | x 12,0–13,2, y 2,0–5,2 | x 12,4–13,6, y 2,4–5,6 (mesmo perfil) |
+  | Passagens ao lado da rampa (descontados os guarda-corpos) | 0,95 m a oeste e 0,65 m a leste | 1,35 m a oeste e 1,25 m a leste |
+  | S1 / S2 | (1,0, 1,5) / (1,0, 5,5) | (1,0, 0,8) / (1,0, 7,2) |
+  | S3 / S4 | (13,0, 0,6) / (13,0, 6,4) | (14,0, 0,8) / (14,0, 7,2) |
+
+  As estações ficam nos cantos, na linha dos corredores A e C, a 1,6 m ou mais da
+  rampa. A orientação das estações e a posição dos paletes não mudaram. A vista
+  do RViz foi recentralizada em (7,5, 4,0).
+- **Números (costmap global, modo planejamento, inflação 0,45 / 8,0):** faixa de
+  custo zero medida nos cortes x = 4, 7 e 10 (igual nos três):
+
+  | Corredor | Faixa de custo zero | Largura |
+  |---|---|---|
+  | A | y 0,55–1,05 | 0,50 m |
+  | B | y 3,45–4,55 (mão sul 3,45–4,0; mão norte 4,0–4,55) | 1,10 m (0,55 m por mão) |
+  | C | y 6,95–7,45 | 0,50 m |
+
+  Em y = 4,0, ao lado da rampa: a passagem oeste tem custo zero de x = 11,0 a 11,9
+  (aberta para a boca do corredor B), e a leste de x = 14,10 a 14,45 (0,35 m).
+- **Teste:** ComputePathToPose no modo planejamento. S1 → S3 e S3 → S1 têm 13,0 m
+  cada, os dois pelo corredor A, retos em y = 0,775 entre as estantes, e nenhuma
+  pose passa sobre a rampa.
+- **Evidências:** `docs/evidencias/I9c/rviz_costmap_global_planejamento.png`,
+  `plan_planejamento_S1S3.json` e `plan_planejamento_S3S1.json`.
+- **Situação:** feito. Agora o raio de inflação pode chegar a 0,65 m nos corredores
+  A e C antes de o centro ser inflado. As medições de pitch, fantasmas e AMCL de P2,
+  P3 e P8 foram feitas na geometria anterior e não foram repetidas no I9c.

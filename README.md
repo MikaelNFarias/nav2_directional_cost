@@ -51,9 +51,10 @@ Toda a geometria vem de uma especificação única,
 `directional_cost_bringup/config/warehouse_spec.yaml`, em metros, com origem
 (0, 0) no canto inferior esquerdo, x para leste e y para norte:
 
-- salão de 14 x 7 m, duas estantes, dois paletes e quatro estações (S1 a S4);
-- corredores A (mão única +x), B (mão dupla) e C (mão única −x), que ficam na
-  especificação para as regras direcionais;
+- salão de 15 x 8 m, duas estantes (x 3–11), dois paletes e quatro estações nos
+  cantos (S1 e S2 a oeste, S3 e S4 a leste);
+- corredores A (1,4 m, mão única +x), B (2,0 m, mão dupla) e C (1,4 m, mão
+  única −x), que ficam na especificação para as regras direcionais;
 - lombada no corredor C e rampa na área leste, com perfil trapezoidal (ângulos
   e altura são parâmetros) e quinas trocadas por concordâncias de inclinação
   gradual (`transition_length`, `ramp_surface.transition_segments`);
@@ -124,8 +125,8 @@ python3 directional_cost_bringup/scripts/make_planning_params.py
 ```
 
 Inflação nos dois costmaps: `inflation_radius` 0,45 m e `cost_scaling_factor`
-8,0, para que o centro dos corredores de 1 m tenha custo zero. Com raio maior, o
-Nav2 passa a evitar o corredor A, que é o mais curto. `cost_travel_multiplier`
+8,0. Com os corredores do I9c, a faixa de custo zero no centro tem 0,50 m nos
+corredores A e C e 1,10 m no B (0,55 m em cada mão). `cost_travel_multiplier`
 (2,0) fica explícito no bloco do `GridBased`.
 
 ## Diário de bordo
