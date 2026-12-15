@@ -1,9 +1,12 @@
 // Leitura do arquivo do campo direcional (mesmo formato de
-// directional_cost_core.directional_field.save_field, versao 1) e custo de um trecho.
+// directional_cost_core.directional_field.save_field, versoes 1 e 2) e custo de um trecho.
 //
-// .bin: float32 little-endian, H x W x 5, canal mais rapido: o canal c da celula (i, j)
-// (coluna i, linha j) esta no indice (j * W + i) * 5 + c. Canais:
-// [kappa*e_x, kappa*e_y, dh/dx, dh/dy, steep]. Linha 0 = menor y, como o costmap.
+// .bin: float32 little-endian, H x W x C, canal mais rapido: o canal c da celula (i, j)
+// (coluna i, linha j) esta no indice (j * W + i) * C + c. Canais:
+// versao 2 (I6.5, C = 6): [kappa*e_x, kappa*e_y, dh/dx, dh/dy, steep, b_centerline];
+// versao 1 (C = 5): os 5 primeiros, lidos com b = 0 e gamma = 0 (custo de antes do I6.5).
+// Linha 0 = menor y, como o costmap. O custo de base da celula e
+// c0' = c0 (1 + gamma b) (penalidade da linha central, gamma e w no .yaml).
 #ifndef DIRECTIONAL_COST_CPP__FIELD_HPP_
 #define DIRECTIONAL_COST_CPP__FIELD_HPP_
 
@@ -24,16 +27,16 @@
 namespace directional_cost_cpp
 {
 
-constexpr int kFieldFormatVersion = 1;
-constexpr int kNumChannels = 5;
+constexpr int kFieldFormatVersion = 2;
+constexpr int kNumChannels = 6;           // versao 2; a versao 1 tem os 5 primeiros
 inline const std::array<const char *, kNumChannels> & channel_names()
 {
   static const std::array<const char *, kNumChannels> names{
-    "kappa_e_x", "kappa_e_y", "dh_dx", "dh_dy", "steep"};
+    "kappa_e_x", "kappa_e_y", "dh_dx", "dh_dy", "steep", "b_centerline"};
   return names;
 }
 
-// Os 5 canais de uma celula (zero fora da grade).
+// Os canais de uma celula (zero fora da grade; b = 0 na versao 1).
 struct FieldCell
 {
   double kappa_e_x{0.0};
@@ -41,6 +44,7 @@ struct FieldCell
   double dh_dx{0.0};
   double dh_dy{0.0};
   double steep{0.0};
+  double b{0.0};
 
   Vec2 kappa_e() const {return {kappa_e_x, kappa_e_y};}
   Vec2 grad_h() const {return {dh_dx, dh_dy};}
@@ -63,19 +67,21 @@ public:
     } catch (const YAML::Exception & ex) {
       throw std::runtime_error("campo: nao consegui ler " + yaml_path + ": " + ex.what());
     }
-    if (!meta["format_version"] || meta["format_version"].as<int>() != kFieldFormatVersion) {
+    const int version = meta["format_version"] ? meta["format_version"].as<int>() : 0;
+    if (version != 1 && version != kFieldFormatVersion) {
       throw std::runtime_error("campo: versao do formato nao suportada em " + yaml_path);
     }
+    const int nch = version == 1 ? kNumChannels - 1 : kNumChannels;
     if (meta["dtype"].as<std::string>() != "float32" ||
       meta["byte_order"].as<std::string>() != "little")
     {
       throw std::runtime_error("campo: so float32 little-endian e suportado");
     }
     const YAML::Node ch = meta["channels"];
-    if (!ch || !ch.IsSequence() || ch.size() != kNumChannels) {
+    if (!ch || !ch.IsSequence() || static_cast<int>(ch.size()) != nch) {
       throw std::runtime_error("campo: lista de canais inesperada em " + yaml_path);
     }
-    for (int c = 0; c < kNumChannels; ++c) {
+    for (int c = 0; c < nch; ++c) {
       if (ch[c].as<std::string>() != channel_names()[c]) {
         throw std::runtime_error("campo: canal " + std::to_string(c) + " deveria ser " +
                 channel_names()[c]);
@@ -102,6 +108,17 @@ public:
     ramp_params_.delta_max = rp["delta_max"].as<double>();
     ramp_params_.rho_f = rp["rho_f"].as<double>();
     ramp_params_.rho_l = rp["rho_l"].as<double>();
+    if (version == 1) {
+      gamma_ = 0.0;           // antes do I6.5: sem penalidade da linha central
+      centerline_w_ = 0.3;
+    } else {
+      const YAML::Node cl = meta["centerline_penalty"];
+      if (!cl || !cl["gamma"] || !cl["w"]) {
+        throw std::runtime_error("campo: falta centerline_penalty (gamma, w) em " + yaml_path);
+      }
+      gamma_ = cl["gamma"].as<double>();
+      centerline_w_ = cl["w"].as<double>();
+    }
     const YAML::Node val = meta["validation"];
     has_validation_ = val && val.IsMap();
     if (has_validation_) {
@@ -117,7 +134,7 @@ public:
     if (!f) {
       throw std::runtime_error("campo: nao consegui abrir " + bin_path);
     }
-    const std::size_t n = static_cast<std::size_t>(width_) * height_ * kNumChannels;
+    const std::size_t n = static_cast<std::size_t>(width_) * height_ * nch;
     if (static_cast<std::size_t>(f.tellg()) != n * sizeof(float)) {
       throw std::runtime_error("campo: " + bin_path + " tem " + std::to_string(f.tellg()) +
               " bytes; esperado " + std::to_string(n * sizeof(float)));
@@ -130,6 +147,8 @@ public:
         v = byteswap(v);
       }
     }
+    num_channels_ = nch;
+    version_ = version;
     yaml_path_ = yaml_path;
   }
 
@@ -141,6 +160,9 @@ public:
   double origin_y() const {return origin_y_;}
   double lam() const {return lam_;}
   double w() const {return w_;}
+  double gamma() const {return gamma_;}                  // penalidade da linha central
+  double centerline_w() const {return centerline_w_;}
+  int format_version() const {return version_;}
   const RampParams & ramp_params() const {return ramp_params_;}
   bool has_validation() const {return has_validation_;}
   double q_max() const {return q_max_;}
@@ -156,23 +178,26 @@ public:
       static_cast<int>(std::floor((y - origin_y_) / resolution_))};
   }
 
-  // Os 5 canais da celula (i, j); campo zero fora da grade.
+  // Os canais da celula (i, j); campo zero fora da grade.
   FieldCell at(int i, int j) const
   {
     FieldCell c;
     if (!in_bounds(i, j)) {
       return c;
     }
-    const float * p = data_.data() + (static_cast<std::size_t>(j) * width_ + i) * kNumChannels;
+    const float * p = data_.data() + (static_cast<std::size_t>(j) * width_ + i) * num_channels_;
     c.kappa_e_x = p[0];
     c.kappa_e_y = p[1];
     c.dh_dx = p[2];
     c.dh_dy = p[3];
     c.steep = p[4];
+    if (num_channels_ > 5) {
+      c.b = p[5];
+    }
     return c;
   }
 
-  // Os 5 canais da celula que contem o ponto (x, y) do referencial do mapa.
+  // Os canais da celula que contem o ponto (x, y) do referencial do mapa.
   FieldCell at_point(double x, double y) const
   {
     const auto ij = world_to_cell(x, y);
@@ -180,10 +205,12 @@ public:
   }
 
   // Metrica combinada da celula (i, j), com custo de base c0 (campo zero fora da grade).
+  // Na celula, o custo de base e c0' = c0 (1 + gamma b) (penalidade da linha central, I6.5).
   RandersMetric metric_at_cell(double c0, int i, int j) const
   {
     const FieldCell c = at(i, j);
-    return combined_metric(c0, c.grad_h(), c.kappa_e(), lam_, ramp_params_);
+    return combined_metric(
+      penalized_base_cost(c0, gamma_, c.b), c.grad_h(), c.kappa_e(), lam_, ramp_params_);
   }
 
   // Metrica combinada da celula que contem (x, y), com custo de base c0.
@@ -217,6 +244,10 @@ private:
   double origin_y_{0.0};
   double lam_{1.0};
   double w_{0.0};
+  double gamma_{0.0};
+  double centerline_w_{0.3};
+  int num_channels_{kNumChannels};
+  int version_{0};
   RampParams ramp_params_;
   bool has_validation_{false};
   double q_max_{0.0};

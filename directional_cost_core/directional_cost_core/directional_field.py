@@ -4,13 +4,20 @@ Monta, para cada celula da grade do mapa, o campo dos corredores (kappa, e) e a
 inclinacao das rampas (grad_h, steep); valida a metrica combinada em todas as celulas
 livres no pior caso c0 = 1; e grava/le o arquivo do campo que o Smac e o MPPI leem.
 
-Arquivo do campo (versao 1): um .yaml de metadados e um .bin com os dados.
-- .bin: float32 little-endian, H x W x 5, canal mais rapido, isto e, o valor do canal c
-  da celula (j, i) esta no indice (j * W + i) * 5 + c. Canais, nesta ordem:
-  [kappa*e_x, kappa*e_y, dh/dx, dh/dy, steep] (steep: 1.0 ou 0.0).
+Arquivo do campo (versao 2, desde o I6.5): um .yaml de metadados e um .bin com os dados.
+- .bin: float32 little-endian, H x W x 6, canal mais rapido, isto e, o valor do canal c
+  da celula (j, i) esta no indice (j * W + i) * 6 + c. Canais, nesta ordem:
+  [kappa*e_x, kappa*e_y, dh/dx, dh/dy, steep, b] (steep: 1.0 ou 0.0; b: peso da
+  penalidade da linha central, em [0, 1], ver centerline.py).
   Linha 0 = menor y, como nos dados do costmap do Nav2.
-- .yaml: grade, canais, ordem das linhas, pesos, parametros da rampa, resultado da
-  validacao e os arquivos de origem (ver save_field).
+- .yaml: grade, canais, ordem das linhas, pesos, penalidade da linha central (gamma, w),
+  parametros da rampa, resultado da validacao e os arquivos de origem (ver save_field).
+
+A versao 1 (5 canais, sem b) continua sendo lida, com b = 0 e gamma = 0: o custo e o
+de antes do I6.5.
+
+Custo de base com a penalidade: c0' = c0 * (1 + gamma * b) na celula, no lugar de c0
+em todas as formulas (validate_field e edge_cost).
 """
 import math
 import os
@@ -20,6 +27,8 @@ from typing import Optional
 import numpy as np
 import yaml
 
+from directional_cost_core.centerline import (DEFAULT_W, centerline_penalty_field,
+                                              penalized_base_cost)
 from directional_cost_core.combined import combined_metric
 from directional_cost_core.cost import randers_cost
 from directional_cost_core.field import Grid, corridor_field
@@ -31,8 +40,9 @@ __all__ = ['DirectionalField', 'ValidationReport', 'build_field', 'validate_fiel
            'free_mask_from_map', 'read_pgm', 'save_field', 'load_field', 'edge_cost',
            'CHANNELS', 'FIELD_FORMAT_VERSION']
 
-CHANNELS = ('kappa_e_x', 'kappa_e_y', 'dh_dx', 'dh_dy', 'steep')
-FIELD_FORMAT_VERSION = 1
+CHANNELS = ('kappa_e_x', 'kappa_e_y', 'dh_dx', 'dh_dy', 'steep', 'b_centerline')
+CHANNELS_V1 = CHANNELS[:5]
+FIELD_FORMAT_VERSION = 2
 ROW_ORDER = 'linha 0 = menor y (como os dados do costmap)'
 
 
@@ -50,11 +60,23 @@ class DirectionalField:
     beta_c: float = 0.3
     sources: dict = field(default_factory=dict)       # arquivos de regras, especificacao e mapa
     validation: Optional[dict] = None                 # ValidationReport.as_dict(), se houver
+    b: Optional[np.ndarray] = None    # (H, W), peso da penalidade da linha central (None: zeros)
+    gamma: float = 0.0                # penalidade da linha central: c0' = c0 (1 + gamma b)
+    centerline_w: float = DEFAULT_W   # meia-largura da faixa de b > 0, em metros
+
+    def __post_init__(self):
+        if self.b is None:
+            self.b = np.zeros(self.kappa.shape)
+
+    def base_cost(self, c0, idx=None):
+        """c0' = c0 (1 + gamma b) nas celulas idx (padrao: todas)."""
+        b = self.b if idx is None else self.b[idx]
+        return penalized_base_cost(c0, self.gamma, b)
 
     def channels(self):
-        """Array (H, W, 5) float32 na ordem de CHANNELS."""
+        """Array (H, W, 6) float32 na ordem de CHANNELS."""
         v = self.kappa[..., None] * self.e
-        return np.concatenate((v, self.grad_h, self.steep[..., None].astype(float)),
+        return np.concatenate((v, self.grad_h, self.steep[..., None].astype(float), self.b[..., None]),
                               axis=-1).astype(np.float32)
 
 
@@ -133,9 +155,11 @@ def build_field(grid, rules, spec_path=None, sources=None):
     else:
         ramps = []
     grad_h, steep = ramp_slope_field(grid, ramps, rules.ramp_params.phi_lim_deg)
+    b = centerline_penalty_field(grid, rules.corridors, rules.centerline_w)
     return DirectionalField(grid=grid, kappa=kappa, e=e, grad_h=grad_h, steep=steep,
                             w=rules.w, lam=rules.lam, ramp_params=rules.ramp_params,
-                            beta=rules.beta, beta_c=rules.beta_c, sources=dict(sources or {}))
+                            beta=rules.beta, beta_c=rules.beta_c, sources=dict(sources or {}),
+                            b=b, gamma=rules.centerline_gamma, centerline_w=rules.centerline_w)
 
 
 def validate_field(fld, free=None, c0=1.0):
@@ -156,8 +180,8 @@ def validate_field(fld, free=None, c0=1.0):
     if not mask.any():
         raise ValueError('nenhuma celula livre para validar')
     idx = np.nonzero(mask)
-    M, omega = combined_metric(np.full(len(idx[0]), float(c0)), fld.grad_h[idx], fld.kappa[idx],
-                               fld.e[idx], fld.lam, fld.ramp_params)
+    M, omega = combined_metric(fld.base_cost(np.full(len(idx[0]), float(c0)), idx), fld.grad_h[idx],
+                               fld.kappa[idx], fld.e[idx], fld.lam, fld.ramp_params)
     qk = asymmetry_ratio(M, omega)
     q = np.full((H, W), np.nan)
     q[idx] = qk
@@ -211,12 +235,14 @@ def save_field(yaml_path, fld, bin_name=None):
         'row_order': ROW_ORDER,
         'weights': {'w': fld.w, 'lam': fld.lam},
         'transitions': {'beta': fld.beta, 'beta_c': fld.beta_c},
+        'centerline_penalty': {'gamma': fld.gamma, 'w': fld.centerline_w},
         'ramp_params': asdict(fld.ramp_params),
         'validation': fld.validation,
         'sources': dict(fld.sources),
     }
     header = ('# Campo direcional (Secao 4.6 do TCC). GERADO; os dados estao em '
-              f'{bin_name}.\n# kappa = |(kappa_e_x, kappa_e_y)|, e = (kappa_e_x, kappa_e_y) / kappa.\n')
+              f'{bin_name}.\n# kappa = |(kappa_e_x, kappa_e_y)|, e = (kappa_e_x, kappa_e_y) / kappa;\n'
+              "# custo de base c0' = c0 (1 + gamma b_centerline).\n")
     with open(yaml_path, 'w') as f:
         f.write(header + yaml.safe_dump(meta, sort_keys=False, allow_unicode=True))
     return bin_path
@@ -230,12 +256,14 @@ def load_field(yaml_path):
     """Le o campo gravado por save_field."""
     with open(yaml_path) as f:
         meta = yaml.safe_load(f)
-    if meta.get('format_version') != FIELD_FORMAT_VERSION:
-        raise ValueError(f'{yaml_path}: versao do campo nao suportada: {meta.get("format_version")!r}')
-    if list(meta['channels']) != list(CHANNELS) or meta['dtype'] != 'float32' \
+    version = meta.get('format_version')
+    if version not in (1, FIELD_FORMAT_VERSION):
+        raise ValueError(f'{yaml_path}: versao do campo nao suportada: {version!r}')
+    channels = CHANNELS_V1 if version == 1 else CHANNELS
+    if list(meta['channels']) != list(channels) or meta['dtype'] != 'float32' \
             or meta['byte_order'] != 'little':
         raise ValueError(f'{yaml_path}: canais ou tipo de dado inesperados')
-    W, H, C = int(meta['width']), int(meta['height']), len(CHANNELS)
+    W, H, C = int(meta['width']), int(meta['height']), len(channels)
     bin_path = os.path.join(os.path.dirname(os.path.abspath(yaml_path)), meta['data_file'])
     raw = np.fromfile(bin_path, dtype='<f4')
     if raw.size != H * W * C:
@@ -259,12 +287,18 @@ def load_field(yaml_path):
     if 'C_rr' in (meta.get('ramp_params') or {}):
         raise ValueError(f'{yaml_path}: ramp_params.C_rr saiu do modelo (c_b = c0); '
                          'gere o campo de novo com generate_field.py')
+    if version == 1:            # antes do I6.5: sem penalidade da linha central
+        b, gamma, cw = np.zeros((H, W)), 0.0, DEFAULT_W
+    else:
+        cl = meta['centerline_penalty']
+        b, gamma, cw = data[..., 5].copy(), float(cl['gamma']), float(cl['w'])
     return DirectionalField(grid=grid, kappa=kappa, e=e, grad_h=data[..., 2:4].copy(),
                             steep=data[..., 4] > 0.5, w=float(meta['weights']['w']),
                             lam=float(meta['weights']['lam']),
                             ramp_params=RampParams(**meta['ramp_params']),
                             beta=float(tr.get('beta', 0.3)), beta_c=float(tr.get('beta_c', 0.3)),
-                            sources=dict(meta.get('sources') or {}), validation=meta.get('validation'))
+                            sources=dict(meta.get('sources') or {}), validation=meta.get('validation'),
+                            b=b, gamma=gamma, centerline_w=cw)
 
 
 # --- custo de um trecho ---------------------------------------------------------------------
@@ -285,6 +319,7 @@ def edge_cost(fld, c0, x0, y0, x1, y1):
     j = math.floor((y1 - g.origin_y) / g.resolution)
     if 0 <= i < g.width and 0 <= j < g.height:
         grad, kappa, e = fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i]
+        c0 = float(penalized_base_cost(c0, fld.gamma, fld.b[j, i]))      # c0' (I6.5)
     else:
         grad, kappa, e = np.zeros(2), 0.0, np.zeros(2)
     M, omega = combined_metric(c0, grad, kappa, e, fld.lam, fld.ramp_params)

@@ -70,7 +70,8 @@ def test_validacao_bate_com_combined_metric_celula_a_celula(fld):
     rng = np.random.default_rng(20261220)
     cells = np.argwhere(free)
     for j, i in cells[rng.choice(len(cells), 200, replace=False)]:
-        M, w = combined_metric(1.0, fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i], 2.0, RampParams())
+        c0p = fld.base_cost(1.0, (j, i))                       # c0' = c0 (1 + gamma b), I6.5
+        M, w = combined_metric(c0p, fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i], 2.0, RampParams())
         assert q[j, i] == pytest.approx(asymmetry_ratio(M, w), abs=1e-12)
         assert lower[j, i] == pytest.approx(cost_lower_bound(M, w), abs=1e-12)
 
@@ -86,10 +87,11 @@ def test_relatorio(fld):
     assert lower[j, i] == report.C_min
     assert report.cells_q_ge_0_9 == int(np.sum(q[~np.isnan(q)] >= 0.9))
     assert report.cells_q_ge_1 == int(np.sum(q[~np.isnan(q)] >= 1.0))
-    # fora de corredores e rampas: q = 0 e limite = c_b = c0
+    # fora de corredores e rampas: q = 0 e limite = c_b = c0' (= c0 longe da linha central)
     plain = (fld.kappa == 0) & (np.linalg.norm(fld.grad_h, axis=-1) == 0)
     np.testing.assert_allclose(q[plain], 0.0, atol=1e-15)
-    np.testing.assert_allclose(lower[plain], 1.0)
+    np.testing.assert_allclose(lower[plain], fld.base_cost(1.0)[plain])
+    np.testing.assert_allclose(lower[plain & (fld.b == 0)], 1.0)
     assert 'q maximo' in report.text() and fld.validation['q_max'] == report.q_max
 
 
@@ -183,7 +185,8 @@ def test_formato_do_binario(tmp_path, fld):
     data = np.frombuffer(raw, dtype='<f4').reshape(H, W, C)
     j, i = np.argwhere(fld.kappa > 0.5)[0]
     k = (j * W + i) * C
-    np.testing.assert_allclose(np.frombuffer(raw[4 * k:4 * (k + 5)], dtype='<f4'), data[j, i])
+    np.testing.assert_allclose(np.frombuffer(raw[4 * k:4 * (k + C)], dtype='<f4'), data[j, i])
+    np.testing.assert_allclose(data[..., 5], fld.b, rtol=1e-7)                 # canal b (I6.5)
     np.testing.assert_allclose(data[j, i, 0:2], fld.kappa[j, i] * fld.e[j, i], rtol=1e-6)
     np.testing.assert_array_equal(np.unique(data[..., 4]), [0.0, 1.0])
     # linha 0 = menor y: a rampa 'ingreme' (y de 0.6 a 1.4) fica nas primeiras linhas

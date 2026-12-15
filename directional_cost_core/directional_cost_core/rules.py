@@ -11,6 +11,7 @@ from typing import List, Optional, Tuple
 
 import yaml
 
+from directional_cost_core.centerline import DEFAULT_GAMMA, DEFAULT_W
 from directional_cost_core.ramp import RampParams
 
 __all__ = ['CorridorRule', 'RampRule', 'Rules', 'load_rules', 'parse_rules', 'CORRIDOR_TYPES']
@@ -73,6 +74,8 @@ class Rules:
     corridors: List[CorridorRule] = field(default_factory=list)
     ramps: List[RampRule] = field(default_factory=list)
     spec_path: Optional[str] = None      # caminho absoluto da especificacao, se houver
+    centerline_gamma: float = DEFAULT_GAMMA   # penalidade da linha central (mao dupla, I6.5)
+    centerline_w: float = DEFAULT_W           # meia-largura da faixa penalizada, em metros
 
 
 def _point(v, what):
@@ -108,6 +111,14 @@ def parse_rules(data, base_dir=None):
     if not (beta > 0.0 and beta_c > 0.0):
         raise ValueError(f'transitions.beta e beta_c devem ser > 0; recebidos {beta} e {beta_c}')
 
+    cl = data.get('centerline_penalty') or {}
+    gamma = float(cl.get('gamma', DEFAULT_GAMMA))
+    cw = float(cl.get('w', DEFAULT_W))
+    if gamma < 0.0:
+        raise ValueError(f'centerline_penalty.gamma deve ser >= 0; recebido {gamma}')
+    if not cw > 0.0:
+        raise ValueError(f'centerline_penalty.w deve ser > 0; recebido {cw}')
+
     corridors = []
     for i, c in enumerate(data.get('corridors') or []):
         name = str(c.get('name', f'corredor_{i}'))
@@ -127,7 +138,8 @@ def parse_rules(data, base_dir=None):
     if spec_path is not None and base_dir is not None:
         spec_path = os.path.normpath(os.path.join(base_dir, spec_path))
     return Rules(w=w, lam=lam, ramp_params=ramp_params, beta=beta, beta_c=beta_c,
-                 corridors=corridors, ramps=ramps, spec_path=spec_path)
+                 corridors=corridors, ramps=ramps, spec_path=spec_path,
+                 centerline_gamma=gamma, centerline_w=cw)
 
 
 def load_rules(path):

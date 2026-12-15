@@ -44,14 +44,16 @@ std::string write_synthetic(const std::string & name, int version = 1, int drop_
   y << "format_version: " << version << "\n"
     << "data_file: " << name << ".bin\ndtype: float32\nbyte_order: little\n"
     << "resolution: 0.5\norigin: [-1.0, 2.0]\nwidth: 4\nheight: 3\n"
-    << "channels: [kappa_e_x, kappa_e_y, dh_dx, dh_dy, steep]\n"
+    << (version == 2 ? "channels: [kappa_e_x, kappa_e_y, dh_dx, dh_dy, steep, b_centerline]\n" :
+    "channels: [kappa_e_x, kappa_e_y, dh_dx, dh_dy, steep]\n")
+    << (version == 2 ? "centerline_penalty: {gamma: 0.5, w: 0.3}\n" : "")
     << "weights: {w: 2.0, lam: 3.0}\n"
     << "ramp_params: {phi_lim_deg: 12.0, eps: 3.0, delta_max: 6.0, rho_f: 5.0, rho_l: 7.0}\n"
     << "validation: null\nsources: {}\n";
   std::vector<float> data;
   for (int j = 0; j < 3; ++j) {
     for (int i = 0; i < 4; ++i) {
-      for (int c = 0; c < 5; ++c) {
+      for (int c = 0; c < (version == 2 ? 6 : 5); ++c) {
         data.push_back(static_cast<float>(100 * j + 10 * i + c));
       }
     }
@@ -106,7 +108,8 @@ TEST(Field, CampoZeroForaDaGrade)
 TEST(Field, ArquivosInvalidos)
 {
   EXPECT_THROW(DirectionalField("/nao/existe.yaml"), std::runtime_error);
-  EXPECT_THROW(DirectionalField(write_synthetic("versao", 2)), std::runtime_error);
+  EXPECT_THROW(DirectionalField(write_synthetic("versao", 3)), std::runtime_error);
+  EXPECT_THROW(DirectionalField(write_synthetic("curto2", 2, 4)), std::runtime_error);
   EXPECT_THROW(DirectionalField(write_synthetic("curto", 1, 4)), std::runtime_error);
   // campo antigo com ramp_params.C_rr (antes de c_b = c0): recusado, pede para gerar de novo
   const std::string antigo = write_synthetic("antigo");
@@ -125,6 +128,38 @@ TEST(Field, ArquivosInvalidos)
   }
 }
 
+TEST(Field, VersaoComCanalB)
+{
+  // versao 2 (I6.5): 6 canais, o sexto e b; gamma e w no .yaml
+  const DirectionalField f(write_synthetic("v2", 2));
+  EXPECT_EQ(f.format_version(), 2);
+  EXPECT_DOUBLE_EQ(f.gamma(), 0.5);
+  EXPECT_DOUBLE_EQ(f.centerline_w(), 0.3);
+  const FieldCell c = f.at(2, 1);                    // 100 j + 10 i + c
+  EXPECT_EQ(c.kappa_e_x, 120.0);
+  EXPECT_EQ(c.steep, 124.0);
+  EXPECT_EQ(c.b, 125.0);
+  EXPECT_EQ(f.at(9, 9).b, 0.0);                      // fora da grade
+  // versao 1: b = 0 e gamma = 0
+  const DirectionalField v1(write_synthetic("v1", 1));
+  EXPECT_EQ(v1.format_version(), 1);
+  EXPECT_EQ(v1.gamma(), 0.0);
+  EXPECT_EQ(v1.at(2, 1).b, 0.0);
+  EXPECT_EQ(v1.at(2, 1).steep, 124.0);
+}
+
+TEST(EdgeCost, LinhaCentralCustaUmMaisGamma)
+{
+  // c0' = c0 (1 + gamma b); com kappa = 0 e sem rampa, C = c0' em qualquer direcao
+  EXPECT_EQ(directional_cost_cpp::penalized_base_cost(1.7, 0.0, 0.8), 1.7);
+  EXPECT_EQ(directional_cost_cpp::penalized_base_cost(1.7, 0.5, 0.0), 1.7);
+  EXPECT_DOUBLE_EQ(directional_cost_cpp::penalized_base_cost(1.7, 0.5, 1.0), 1.5 * 1.7);
+  // com kappa = 1 e b = 1, a favor custa (1 + gamma) c0
+  const RandersMetric m = combined_metric(
+    directional_cost_cpp::penalized_base_cost(1.7, 0.5, 1.0), Vec2{0.0, 0.0}, Vec2{1.0, 0.0}, 2.0);
+  EXPECT_NEAR(randers_cost(m, Vec2{1.0, 0.0}), 1.5 * 1.7, 1e-12);
+}
+
 TEST(Field, LeituraDoFieldWarehouse)
 {
   const DirectionalField f(FIELD_WAREHOUSE_YAML);
@@ -141,6 +176,8 @@ TEST(Field, LeituraDoFieldWarehouse)
   EXPECT_DOUBLE_EQ(f.ramp_params().rho_f, 10.0);
   EXPECT_DOUBLE_EQ(f.ramp_params().rho_l, 20.0);
   ASSERT_TRUE(f.has_validation());
+  EXPECT_EQ(f.format_version(), 1);       // gerado antes do I6.5: sem penalidade
+  EXPECT_EQ(f.gamma(), 0.0);
 
   // Celulas (i, j) com os valores lidos pelo Python (load_field).
   struct Ref {int i, j; double kx, ky, gx, gy, steep;};

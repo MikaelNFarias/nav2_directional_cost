@@ -3,7 +3,8 @@
 
 Com semente fixa, escreve em directional_cost_cpp/test/data/:
 - golden_metric.csv: 10 000 casos aleatorios da metrica combinada (c0, grad_h com
-  inclinacao ate 15 graus, kappa*e com kappa em [0, 1], lam, direcao unitaria u) com o
+  inclinacao ate 15 graus, kappa*e com kappa em [0, 1], lam, direcao unitaria u, e a
+  penalidade da linha central gamma e b, com c0' = c0 (1 + gamma b) no lugar de c0) com o
   custo C(u), q e o limite inferior do custo (nan quando q > 1);
 - golden_edges.csv: 10 000 arestas aleatorias sobre o field_warehouse (ponto de destino
   dentro dos corredores, dentro das rampas ou em qualquer lugar do salao e um pouco fora
@@ -11,6 +12,10 @@ Com semente fixa, escreve em directional_cost_cpp/test/data/:
   (load_field: os mesmos valores float32 que o C++ le). Metade sao passos do Smac 2D
   (do centro de uma celula ao centro de uma das 8 vizinhas); a outra metade, trechos de
   direcao e comprimento (0,05 a 0,5 m) quaisquer.
+- field_warehouse_v2.{yaml,bin}: o campo do armazem gerado com a penalidade da linha
+  central (formato versao 2, gamma = 0,5, w = 0,3 m), so para o golden;
+- golden_edges_v2.csv: 10 000 arestas sobre esse campo, 40 % com destino a menos de
+  0,35 m da linha central do corredor de mao dupla B (b > 0).
 
 Os numeros sao gravados com repr (o menor texto que volta exatamente ao mesmo double).
 
@@ -28,9 +33,13 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))           # directional_cost_core do codigo-fonte
 
+from directional_cost_core.centerline import penalized_base_cost  # noqa: E402
 from directional_cost_core.combined import combined_metric  # noqa: E402
 from directional_cost_core.cost import randers_cost  # noqa: E402
-from directional_cost_core.directional_field import edge_cost, load_field  # noqa: E402
+from directional_cost_core.directional_field import (build_field, edge_cost,  # noqa: E402
+                                                     free_mask_from_map, load_field, save_field,
+                                                     validate_field)
+from directional_cost_core.field import Grid  # noqa: E402
 from directional_cost_core.metric import asymmetry_ratio, cost_lower_bound  # noqa: E402
 from directional_cost_core.ramp import RampParams  # noqa: E402
 from directional_cost_core.ramp_profile import load_ramp_profiles  # noqa: E402
@@ -63,15 +72,20 @@ def metric_cases(rng, n):
         lam = math.exp(rng.uniform(math.log(0.1), math.log(20.0)))
         a = rng.uniform(-math.pi, math.pi)
         u = np.array([math.cos(a), math.sin(a)])
+        r = rng.random()
+        gamma = 0.0 if r < 0.2 else rng.uniform(0.0, 1.0)
+        r = rng.random()
+        b = 0.0 if r < 0.4 else (1.0 if r < 0.5 else rng.uniform(0.0, 1.0))
         ke = kappa * e                                   # o que o C++ recebe (kappa*e)
-        M, omega = combined_metric(c0, g, kappa, e if kappa > 0 else np.zeros(2), lam, params)
+        c0p = float(penalized_base_cost(c0, gamma, b))
+        M, omega = combined_metric(c0p, g, kappa, e if kappa > 0 else np.zeros(2), lam, params)
         cost = randers_cost(M, omega, u)
         q = asymmetry_ratio(M, omega)
         if q <= 1.0:
             lb = cost_lower_bound(M, omega)
         else:
             lb, n_q_gt_1 = float('nan'), n_q_gt_1 + 1
-        rows.append([c0, g[0], g[1], ke[0], ke[1], lam, u[0], u[1], cost, q, lb])
+        rows.append([c0, g[0], g[1], ke[0], ke[1], lam, gamma, b, u[0], u[1], cost, q, lb])
     return rows, n_q_gt_1
 
 
@@ -79,7 +93,7 @@ def rect_sampler(rng, x, y):
     return lambda: (rng.uniform(*x), rng.uniform(*y))
 
 
-def edge_cases(rng, n, fld, rules):
+def edge_cases(rng, n, fld, rules, centerline_frac=0.0):
     g = fld.grid
     corridors = []
     for c in rules.corridors:
@@ -97,11 +111,23 @@ def edge_cases(rng, n, fld, rules):
     anywhere = rect_sampler(rng, (g.origin_x - 0.5, g.origin_x + g.width * g.resolution + 0.5),
                             (g.origin_y - 0.5, g.origin_y + g.height * g.resolution + 0.5))
     rows = []
-    counts = {'corredor': 0, 'rampa': 0, 'qualquer lugar': 0, 'passo do Smac': 0}
+    counts = {'linha central': 0, 'corredor': 0, 'rampa': 0, 'qualquer lugar': 0, 'passo do Smac': 0}
+    dupla = [c for c in rules.corridors if c.type == 'mao_dupla']
     steps = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if (di, dj) != (0, 0)]
     for _ in range(n):
-        r = rng.random()
-        if r < 0.4:
+        if dupla and rng.random() < centerline_frac:
+            c = dupla[rng.integers(len(dupla))]
+            s, off = rng.uniform(-0.05, 1.05), rng.uniform(-0.35, 0.35)
+            tx, ty = c.tangent
+            mx = c.p0[0] + s * (c.p1[0] - c.p0[0]) - ty * off
+            my = c.p0[1] + s * (c.p1[1] - c.p0[1]) + tx * off
+            counts['linha central'] += 1
+            r = 1.0
+        else:
+            r = rng.random()
+        if r == 1.0:
+            pass
+        elif r < 0.4:
             mx, my = corridors[rng.integers(len(corridors))]()
             counts['corredor'] += 1
         elif r < 0.7:
@@ -132,12 +158,14 @@ def edge_cases(rng, n, fld, rules):
 def classify(fld, rows):
     """Quantas arestas tem o destino fora da grade, em rampa, em corredor (sem rampa) e no resto."""
     g = fld.grid
-    out = {'fora da grade': 0, 'rampa': 0, 'corredor': 0, 'sem campo': 0}
+    out = {'fora da grade': 0, 'b > 0': 0, 'rampa': 0, 'corredor': 0, 'sem campo': 0}
     for _, x0, y0, x1, y1, _ in rows:
         i = math.floor((x1 - g.origin_x) / g.resolution)
         j = math.floor((y1 - g.origin_y) / g.resolution)
         if not (0 <= i < g.width and 0 <= j < g.height):
             out['fora da grade'] += 1
+        elif fld.gamma > 0 and fld.b[j, i] > 0:
+            out['b > 0'] += 1
         elif np.any(fld.grad_h[j, i] != 0):
             out['rampa'] += 1
         elif fld.kappa[j, i] > 0:
@@ -173,7 +201,8 @@ def main():
     write_csv(os.path.join(args.out_dir, 'golden_metric.csv'),
               [f'GERADO por directional_cost_core/scripts/make_golden.py, semente {args.seed}.',
                'Metrica combinada (parametros padrao da rampa); u unitario; lower_bound = nan se q > 1.'],
-              ['c0', 'gx', 'gy', 'kex', 'key', 'lam', 'ux', 'uy', 'cost', 'q', 'lower_bound'], mrows)
+              ['c0', 'gx', 'gy', 'kex', 'key', 'lam', 'gamma', 'b', 'ux', 'uy', 'cost', 'q', 'lower_bound'],
+              mrows)
 
     fld = load_field(args.field)
     rules = load_rules(args.rules)
@@ -183,11 +212,29 @@ def main():
                f'edge_cost (celula de destino) sobre {os.path.basename(args.field)} (valores float32 lidos do .bin).'],
               ['c0', 'x0', 'y0', 'x1', 'y1', 'cost'], erows)
 
-    qs = np.array([r[9] for r in mrows])
+    # campo com a penalidade da linha central (versao 2), so para o golden
+    map_yaml = os.path.join(REPO, 'directional_cost_bringup', 'maps', 'warehouse.yaml')
+    f2 = build_field(Grid.from_map_yaml(map_yaml), rules,
+                     sources={'rules': os.path.basename(args.rules), 'map': 'warehouse.yaml'})
+    validate_field(f2, free_mask_from_map(map_yaml), c0=1.0)
+    v2_yaml = os.path.join(args.out_dir, 'field_warehouse_v2.yaml')
+    save_field(v2_yaml, f2)
+    f2 = load_field(v2_yaml)                       # os mesmos float32 que o C++ le
+    e2rows, counts2 = edge_cases(rng, args.n, f2, rules, centerline_frac=0.4)
+    write_csv(os.path.join(args.out_dir, 'golden_edges_v2.csv'),
+              [f'GERADO por directional_cost_core/scripts/make_golden.py, semente {args.seed}.',
+               f'edge_cost (celula de destino) sobre field_warehouse_v2.yaml (gamma = {f2.gamma:g}, '
+               f'w = {f2.centerline_w:g}; valores float32 lidos do .bin).'],
+              ['c0', 'x0', 'y0', 'x1', 'y1', 'cost'], e2rows)
+
+    qs = np.array([r[11] for r in mrows])
+    nb = sum(1 for r in mrows if r[6] > 0 and r[7] > 0)
     print(f'golden_metric.csv: {len(mrows)} casos; q de {qs.min():.4f} a {qs.max():.4f}; '
-          f'q > 1 em {n_q_gt_1}')
+          f'q > 1 em {n_q_gt_1}; gamma b > 0 em {nb}')
     print(f'golden_edges.csv: {len(erows)} arestas; sorteio do destino: {counts}')
     print(f'  destino por tipo de celula: {classify(fld, erows)}')
+    print(f'golden_edges_v2.csv: {len(e2rows)} arestas; sorteio do destino: {counts2}')
+    print(f'  destino por tipo de celula: {classify(f2, e2rows)}')
     print(f'arquivos em {args.out_dir}')
 
 

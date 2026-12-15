@@ -92,31 +92,35 @@ struct MaxErr
 
 TEST(Golden, MetricaCombinada10000Casos)
 {
-  const auto rows = read_csv(std::string(GOLDEN_DIR) + "/golden_metric.csv", 11);
+  // colunas: c0 gx gy kex key lam gamma b ux uy cost q lower_bound; c0' = c0 (1 + gamma b)
+  const auto rows = read_csv(std::string(GOLDEN_DIR) + "/golden_metric.csv", 13);
   ASSERT_EQ(rows.size(), 10000u);
   MaxErr e_cost, e_q, e_lb;
-  std::size_t n_lb = 0, n_q_gt_1 = 0;
+  std::size_t n_lb = 0, n_q_gt_1 = 0, n_pen = 0;
   for (std::size_t k = 0; k < rows.size(); ++k) {
     const auto & r = rows[k];
-    const RandersMetric m = combined_metric(r[0], Vec2{r[1], r[2]}, Vec2{r[3], r[4]}, r[5]);
-    const double cost = randers_cost(m, Vec2{r[6], r[7]});
+    n_pen += (r[6] > 0.0 && r[7] > 0.0) ? 1 : 0;
+    const RandersMetric m = combined_metric(
+      directional_cost_cpp::penalized_base_cost(r[0], r[6], r[7]), Vec2{r[1], r[2]}, Vec2{r[3], r[4]}, r[5]);
+    const double cost = randers_cost(m, Vec2{r[8], r[9]});
     const double q = asymmetry_ratio(m);
-    e_cost.add(k, r[8], cost);
-    e_q.add(k, r[9], q);
-    EXPECT_NEAR(cost, r[8], kTol) << "caso " << k;
-    EXPECT_NEAR(q, r[9], kTol) << "caso " << k;
-    if (std::isnan(r[10])) {          // Python: q > 1, sem limite inferior
+    e_cost.add(k, r[10], cost);
+    e_q.add(k, r[11], q);
+    EXPECT_NEAR(cost, r[10], kTol) << "caso " << k;
+    EXPECT_NEAR(q, r[11], kTol) << "caso " << k;
+    if (std::isnan(r[12])) {          // Python: q > 1, sem limite inferior
       ++n_q_gt_1;
       EXPECT_GT(q, 1.0) << "caso " << k;
       EXPECT_THROW(cost_lower_bound(m), std::domain_error) << "caso " << k;
     } else {
       ++n_lb;
       const double lb = cost_lower_bound(m);
-      e_lb.add(k, r[10], lb);
-      EXPECT_NEAR(lb, r[10], kTol) << "caso " << k;
+      e_lb.add(k, r[12], lb);
+      EXPECT_NEAR(lb, r[12], kTol) << "caso " << k;
     }
   }
-  std::cout << "[ golden   ] metrica: " << rows.size() << " casos (" << n_lb << " com limite inferior, "
+  std::cout << "[ golden   ] metrica: " << rows.size() << " casos (" << n_pen
+            << " com gamma b > 0, " << n_lb << " com limite inferior, "
             << n_q_gt_1 << " com q > 1, onde o C++ recusa o limite como o Python)\n"
             << "[ golden   ] " << e_cost.text("custo C(u):") << "\n"
             << "[ golden   ] " << e_q.text("q:") << "\n"
@@ -126,22 +130,25 @@ TEST(Golden, MetricaCombinada10000Casos)
   RecordProperty("max_err_lower_bound", std::to_string(e_lb.abs));
 }
 
-TEST(Golden, Arestas10000SobreOFieldWarehouse)
+namespace
 {
-  const DirectionalField f(FIELD_WAREHOUSE_YAML);
-  const auto rows = read_csv(std::string(GOLDEN_DIR) + "/golden_edges.csv", 6);
+void check_edges(const DirectionalField & f, const std::string & csv, const char * what)
+{
+  const auto rows = read_csv(csv, 6);
   ASSERT_EQ(rows.size(), 10000u);
   MaxErr e_edge;
-  std::size_t outside = 0, ramp = 0, corridor = 0, none = 0;
+  std::size_t outside = 0, pen = 0, ramp = 0, corridor = 0, none = 0;
   for (std::size_t k = 0; k < rows.size(); ++k) {
     const auto & r = rows[k];
     const double c = edge_cost(f, r[0], r[1], r[2], r[3], r[4]);
     e_edge.add(k, r[5], c);
-    EXPECT_NEAR(c, r[5], kTol) << "aresta " << k;
+    EXPECT_NEAR(c, r[5], kTol) << what << ", aresta " << k;
     const auto ij = f.world_to_cell(r[3], r[4]);     // celula de destino
     const auto cell = f.at(ij.first, ij.second);
     if (!f.in_bounds(ij.first, ij.second)) {
       ++outside;
+    } else if (f.gamma() > 0.0 && cell.b > 0.0) {
+      ++pen;
     } else if (cell.dh_dx != 0.0 || cell.dh_dy != 0.0) {
       ++ramp;
     } else if (cell.kappa() > 0.0) {
@@ -150,9 +157,28 @@ TEST(Golden, Arestas10000SobreOFieldWarehouse)
       ++none;
     }
   }
-  std::cout << "[ golden   ] arestas: " << rows.size() << " (celula de destino: " << ramp << " em rampa, "
-            << corridor << " em corredor, " << none << " sem campo, " << outside
-            << " fora da grade)\n"
+  std::cout << "[ golden   ] arestas " << what << ": " << rows.size() << " (celula de destino: " << pen
+            << " com b > 0, " << ramp << " em rampa, " << corridor << " em corredor, " << none
+            << " sem campo, " << outside << " fora da grade)\n"
             << "[ golden   ] " << e_edge.text("edge_cost:") << std::endl;
-  RecordProperty("max_err_edge_cost", std::to_string(e_edge.abs));
+  ::testing::Test::RecordProperty(std::string("max_err_edge_cost_") + what, std::to_string(e_edge.abs));
+}
+}  // namespace
+
+TEST(Golden, Arestas10000SobreOFieldWarehouse)
+{
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);     // versao 1: sem penalidade
+  EXPECT_EQ(f.gamma(), 0.0);
+  check_edges(f, std::string(GOLDEN_DIR) + "/golden_edges.csv", "v1");
+}
+
+TEST(Golden, Arestas10000ComPenalidadeDaLinhaCentral)
+{
+  const DirectionalField f(std::string(GOLDEN_DIR) + "/field_warehouse_v2.yaml");
+  EXPECT_EQ(f.format_version(), 2);
+  EXPECT_DOUBLE_EQ(f.gamma(), 0.5);
+  check_edges(f, std::string(GOLDEN_DIR) + "/golden_edges_v2.csv", "v2");
+  // (c) C_min (e a heuristica do Smac, que e C_min) nao muda com a penalidade
+  const DirectionalField v1(FIELD_WAREHOUSE_YAML);
+  EXPECT_EQ(f.C_min(), v1.C_min());
 }

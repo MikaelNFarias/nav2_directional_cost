@@ -39,9 +39,13 @@ colcon test --packages-select directional_cost_cpp
 colcon test-result --verbose --test-result-base build/directional_cost_cpp
 ```
 
-O teste `Golden` compara o C++ com o núcleo Python em 20 000 casos: 10 000 casos
-aleatórios da métrica combinada e 10 000 arestas sobre o `field_warehouse`. As
-referências ficam em `directional_cost_cpp/test/data/` e são geradas com semente fixa.
+O teste `Golden` compara o C++ com o núcleo Python em 30 000 casos (desde o I6.5):
+10 000 casos aleatórios da métrica combinada, com a penalidade da linha central
+(γ·b > 0 em 4 775); 10 000 arestas sobre o `field_warehouse` (versão 1, sem
+penalidade); e 10 000 arestas sobre `test/data/field_warehouse_v2` (o armazém gerado
+com γ = 0,5, só para o teste), 3 717 delas com b > 0 na célula de destino. O maior
+erro é 1,5e-14. As referências ficam em `directional_cost_cpp/test/data/` e são
+geradas com semente fixa.
 Depois de mudar o núcleo ou o campo, gere de novo:
 
 ```bash
@@ -208,10 +212,11 @@ python3 scripts/plot_ramp_slope.py --out ../docs/evidencias/I3/inclinacao_rampas
 
 O campo completo (corredores e rampas) fica em `config/field_warehouse.yaml` e
 `config/field_warehouse.bin`, que o Smac e o MPPI leem. O `.bin` tem float32
-little-endian, H × W × 5, com o canal variando mais rápido. Os canais são
-`[κ·e_x, κ·e_y, ∂h/∂x, ∂h/∂y, steep]`, e a linha 0 é a de menor y, como nos dados do
-costmap. O `.yaml` traz a grade, os canais, os pesos, os parâmetros da rampa, a
-validação e os arquivos de origem. Use `directional_cost_core.directional_field.load_field`
+little-endian, H × W × C, com o canal variando mais rápido. Na versão 2 do formato
+(desde o I6.5), C = 6 e os canais são `[κ·e_x, κ·e_y, ∂h/∂x, ∂h/∂y, steep, b]`; a
+versão 1 (C = 5, sem b) continua sendo lida, com b = 0 e γ = 0. A linha 0 é a de menor
+y, como nos dados do costmap. O `.yaml` traz a grade, os canais, os pesos, a penalidade
+da linha central (γ, w), os parâmetros da rampa, a validação e os arquivos de origem. Use `directional_cost_core.directional_field.load_field`
 para ler. Depois de mudar as regras, a especificação ou o mapa, gere de novo:
 
 ```bash
@@ -229,6 +234,30 @@ tem q máximo de 0,6367 e C_min de 0,7361, os dois na lombada C, na célula (j, 
 (136, 135). Imagem do q: `docs/evidencias/I6.0/q_campo.png`. Arquivos de campo e de
 regras com `C_rr` (anteriores ao I6.0) são recusados com mensagem pedindo para gerar
 de novo.
+
+### Penalidade da linha central (I6.5)
+
+Nos corredores de mão dupla, andar sobre a linha central fica mais caro (decisão do
+P17): o custo de base da célula passa a ser
+
+c0' = c0·(1 + γ·b(d)), com b(d) = cos²(πd/(2w)) para |d| < w e 0 fora,
+
+em que d é a distância até a linha central (o segmento p0–p1) de cada regra de mão
+dupla; com mais de uma, vale o maior b. c0' substitui c0 em todas as fórmulas
+(corredor, rampa e combinação). γ (padrão 0,5) e w (padrão 0,3 m) ficam no bloco
+`centerline_penalty` do arquivo de regras e valem para todas as regras de mão dupla.
+Consequências:
+
+- em cima da linha central (b = 1) o custo é (1 + γ)·c0; a d ≥ w nada muda;
+- com γ = 0, ou sem regra de mão dupla, o custo é idêntico (bit a bit) ao de antes;
+- como d é a distância ao segmento, a faixa passa w além das pontas do corredor;
+- o C_min do armazém não muda (0,7361…), e portanto a heurística do Smac também não;
+- q não aumenta onde só há corredor ou só rampa; onde os dois se sobrepõem, pode
+  aumentar (P20). No armazém não há sobreposição.
+
+Python (`centerline.py`, `DirectionalField.base_cost`) e C++ (`penalized_base_cost`,
+`DirectionalField::metric_at_cell`) fazem a mesma conta. Os campos do repositório
+ainda não foram gerados de novo: são da versão 1 e dão o custo de antes.
 
 ### Anel de circulação (comparação com Jeong et al.)
 

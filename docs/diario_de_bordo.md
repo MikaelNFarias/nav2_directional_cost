@@ -527,9 +527,16 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   avaliado no mesmo campo (0 de 424 casos). O custo pelo `edge_cost` bate com o custo do
   próprio Smac × resolução (erro relativo < 1e-6). Ou seja, o Smac minimiza o que o
   modelo define.
-- **Situação:** aberto. É uma decisão de modelo: por exemplo, desconto a favor
-  (C < c0 com kappa = 1), dentro do limite de C_min; regra para o corredor B no anel;
-  ou tratar a rampa leste no anel.
+- **Decisão e implementação (I6.5):** penalizar a linha central dos corredores de mão
+  dupla, c0' = c0·(1 + γ·b(d)), com b(d) = cos²(πd/(2w)) para |d| < w (γ = 0,5,
+  w = 0,3 m, no arquivo de regras). O campo ganhou o canal b (formato versão 2); Python
+  e C++ leem as versões 1 e 2. Testes: em cima da linha central o custo é (1 + γ)·c0; a
+  d ≥ w nada muda; com γ = 0 ou sem mão dupla, idêntico; C_min e heurística iguais;
+  golden Python × C++ com 30 000 casos (10 000 da métrica com γ·b > 0 em 4 775, e 2 ×
+  10 000 arestas, uma delas sobre um campo com b > 0 no destino de 3 717), erro máximo
+  1,5e-14.
+- **Situação:** modelo implementado no I6.5; falta gerar de novo os campos e os planos
+  para ver o efeito.
 
 ## P18. O suavizador não conhece o campo: depois de suavizado, o plano com campo às vezes custa mais que o original
 
@@ -577,3 +584,22 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **O que foi feito:** nada.
 - **Situação:** registrado. Os tempos continuam pequenos (máximo de 14,5 ms nos pares
   entre estações), muito abaixo do `max_planning_time` de 2 s.
+
+## P20. Com corredor e rampa na mesma célula, a penalidade da linha central pode aumentar q
+
+- **Data:** 2026-12-15 (I6.5)
+- **O que aconteceu:** o teste (d) do I6.5 pedia q com penalidade ≤ q sem penalidade.
+  Em 200 000 casos aleatórios da métrica combinada (c0 de 1 a 3, inclinação até 15°,
+  κ e sentidos quaisquer, λ = 2, c0' até 1,5·c0), q aumentou em 84 805, até +0,11.
+- **Causa:** q não é monótono em c0 quando corredor e rampa se somam. Só corredor:
+  q = a/(1 + a), que não depende de c0. Só rampa: q = |ε − δ|·t / √(c0² + ρ_f t²), que
+  cai com c0. Juntos, ω = (ε − δ)∇h − a·c0·e: se a parte da rampa aponta a favor de e,
+  as duas se cancelam em parte, e aumentar c0 desfaz o cancelamento, e q sobe em
+  direção a a/(1 + a).
+- **O que foi feito:** nada no modelo. O teste (d) ficou restrito ao que vale: células
+  sem rampa (2 000 casos aleatórios) e o campo do armazém inteiro com γ = 0,5, onde
+  nenhuma célula com b > 0 tem rampa e q não aumentou em nenhuma. O `validate_field`
+  já calcula q e C_min com c0', então um campo gerado com sobreposição mostraria o
+  efeito no relatório.
+- **Situação:** registrado. Não afeta o armazém nem o anel (sem mão dupla). Precisa
+  ser lembrado se uma regra de mão dupla passar por uma rampa.

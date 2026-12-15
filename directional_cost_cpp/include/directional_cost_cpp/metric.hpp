@@ -109,6 +109,14 @@ inline double cost_lower_bound(const Sym2 & M, const Vec2 & omega)
 
 inline double cost_lower_bound(const RandersMetric & m) {return cost_lower_bound(m.M, m.omega);}
 
+// Custo de base com a penalidade da linha central dos corredores de mao dupla (I6.5):
+// c0' = c0 * (1 + gamma * b), b em [0, 1] o canal b_centerline do campo. Com gamma = 0 ou
+// b = 0, c0' = c0 * 1 = c0 exatamente. Mesma conta de centerline.penalized_base_cost.
+inline double penalized_base_cost(double c0, double gamma, double b)
+{
+  return c0 * (1.0 + gamma * b);
+}
+
 // Metrica combinada de corredor e rampa na mesma celula (Secao 4.6):
 //   c_b   = c0 (a resistencia ao rolamento ja esta no c0)
 //   a     = lam * kappa / 2
