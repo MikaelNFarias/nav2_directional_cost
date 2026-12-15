@@ -176,8 +176,18 @@ TEST(Field, LeituraDoFieldWarehouse)
   EXPECT_DOUBLE_EQ(f.ramp_params().rho_f, 10.0);
   EXPECT_DOUBLE_EQ(f.ramp_params().rho_l, 20.0);
   ASSERT_TRUE(f.has_validation());
-  EXPECT_EQ(f.format_version(), 1);       // gerado antes do I6.5: sem penalidade
-  EXPECT_EQ(f.gamma(), 0.0);
+  EXPECT_EQ(f.format_version(), 2);       // gerado de novo no I6.6, com a penalidade
+  EXPECT_DOUBLE_EQ(f.gamma(), 0.5);
+  EXPECT_DOUBLE_EQ(f.centerline_w(), 0.3);
+  // b nas linhas do corredor B: y = 4,025 (j = 80, d = 0,025) e y = 3,825 (j = 76, d = 0,175)
+  EXPECT_NEAR(f.at(140, 80).b, std::pow(std::cos(M_PI * 0.025 / 0.6), 2), 1e-7);
+  EXPECT_NEAR(f.at(140, 76).b, std::pow(std::cos(M_PI * 0.175 / 0.6), 2), 1e-7);
+  EXPECT_EQ(f.at(100, 16).b, 0.0);        // corredor A (mao unica)
+  // a versao 1 congelada (antes do I6.6) tem os mesmos 5 canais
+  const DirectionalField v1(FIELD_WAREHOUSE_V1_YAML);
+  EXPECT_EQ(v1.format_version(), 1);
+  EXPECT_EQ(v1.gamma(), 0.0);
+  EXPECT_EQ(v1.at(140, 76).kappa_e_x, f.at(140, 76).kappa_e_x);
 
   // Celulas (i, j) com os valores lidos pelo Python (load_field).
   struct Ref {int i, j; double kx, ky, gx, gy, steep;};

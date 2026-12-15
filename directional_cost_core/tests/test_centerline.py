@@ -81,9 +81,24 @@ def test_b_longe_da_linha_central_nada_muda_e_gamma_0_e_identico():
             assert edge_cost(f5, c0, x0, y0, x1, y1) == edge_cost(f0, c0, x0, y0, x1, y1)
 
 
+V1 = os.path.join(os.path.dirname(__file__), '..', '..', 'directional_cost_cpp', 'test', 'data',
+                  'field_warehouse_v1.yaml')                 # field_warehouse de antes do I6.6
+
+
 def test_campo_v1_lido_sem_penalidade():
-    f = load_field(os.path.join(B, 'config', 'field_warehouse.yaml'))
+    f = load_field(V1)
     assert f.gamma == 0.0 and (f.b == 0).all()
+
+
+def test_campos_do_repositorio_com_penalidade():
+    """I6.6: field_warehouse e field_ring na versao 2; o anel nao tem mao dupla (b = 0)."""
+    w = load_field(os.path.join(B, 'config', 'field_warehouse.yaml'))
+    r = load_field(os.path.join(B, 'config', 'field_ring.yaml'))
+    assert (w.gamma, w.centerline_w, r.gamma) == (0.5, 0.3, 0.5)
+    assert int((w.b > 0).sum()) == 2032 and (r.b == 0).all()
+    old = load_field(V1)
+    np.testing.assert_array_equal(w.channels()[..., :5], old.channels()[..., :5])
+    assert w.validation['C_min'] == old.validation['C_min']
 
 
 def test_c_cmin_nao_muda_e_d_q_nao_aumenta_no_armazem():
@@ -94,7 +109,7 @@ def test_c_cmin_nao_muda_e_d_q_nao_aumenta_no_armazem():
     f5 = build_field(grid, dataclasses.replace(r, centerline_gamma=0.5))
     rep5, q5, _ = validate_field(f5, free)
     assert (f5.b > 0).sum() > 1000
-    assert rep5.C_min == rep0.C_min == load_field(os.path.join(B, 'config', 'field_warehouse.yaml')).validation['C_min']
+    assert rep5.C_min == rep0.C_min == load_field(V1).validation['C_min']
     ok = ~np.isnan(q0)
     assert (q5[ok] <= q0[ok] + 1e-12).all()
 

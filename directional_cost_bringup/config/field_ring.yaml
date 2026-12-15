@@ -1,6 +1,7 @@
 # Campo direcional (Secao 4.6 do TCC). GERADO; os dados estao em field_ring.bin.
-# kappa = |(kappa_e_x, kappa_e_y)|, e = (kappa_e_x, kappa_e_y) / kappa.
-format_version: 1
+# kappa = |(kappa_e_x, kappa_e_y)|, e = (kappa_e_x, kappa_e_y) / kappa;
+# custo de base c0' = c0 (1 + gamma b_centerline).
+format_version: 2
 data_file: field_ring.bin
 dtype: float32
 byte_order: little
@@ -16,6 +17,7 @@ channels:
 - dh_dx
 - dh_dy
 - steep
+- b_centerline
 layout: 'H x W x C, canal mais rapido: indice = (j * width + i) * C + c'
 row_order: linha 0 = menor y (como os dados do costmap)
 weights:
@@ -24,6 +26,9 @@ weights:
 transitions:
   beta: 0.3
   beta_c: 0.3
+centerline_penalty:
+  gamma: 0.5
+  w: 0.3
 ramp_params:
   phi_lim_deg: 15.0
   eps: 4.0

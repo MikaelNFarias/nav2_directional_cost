@@ -186,8 +186,9 @@ def write_csv(path, header_lines, columns, rows):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--field', default=os.path.join(REPO, 'directional_cost_bringup', 'config',
-                                                    'field_warehouse.yaml'))
+    # versao 1 congelada (o field_warehouse do repositorio passou para a versao 2 no I6.6)
+    ap.add_argument('--field', default=os.path.join(REPO, 'directional_cost_cpp', 'test', 'data',
+                                                    'field_warehouse_v1.yaml'))
     ap.add_argument('--rules', default=os.path.join(REPO, 'directional_cost_bringup', 'config',
                                                     'rules_warehouse.yaml'))
     ap.add_argument('--out-dir', default=os.path.join(REPO, 'directional_cost_cpp', 'test', 'data'))

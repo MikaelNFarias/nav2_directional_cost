@@ -535,8 +535,31 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   golden Python × C++ com 30 000 casos (10 000 da métrica com γ·b > 0 em 4 775, e 2 ×
   10 000 arestas, uma delas sobre um campo com b > 0 no destino de 3 717), erro máximo
   1,5e-14.
-- **Situação:** modelo implementado no I6.5; falta gerar de novo os campos e os planos
-  para ver o efeito.
+- **Resultado (I6.6):** campos gerados de novo com γ = 0,5 e w = 0,3 m (sem ajuste) e
+  os 212 planos refeitos (`experiments/results/I6.6/`).
+  - Armazém: 102 de 212 planos mudaram, todos no corredor B. A integral de b ao longo
+    dos caminhos brutos caiu de 41,3 m para 2,9 m nos 12 pares entre estações e de
+    409,9 m para 40,4 m nos 200 aleatórios. Os seis pares entre estações que passam pelo
+    B saíram das linhas y = 3,875–4,125 (b de 0,63 a 0,98) para y = 3,675/3,725 (+x,
+    mão sul) e 4,275/4,325 (−x, mão norte), todos do lado certo. Planos 100% na mão
+    certa dentro do B: de 23 para 43 nos aleatórios.
+  - O plano não vai até o meio da mão (y = 3,5 ou 4,5): para na primeira linha em que
+    b é zero ou quase. S2 → S4 e S3 → S1 andam em y = 3,725 e 4,275, onde b = 0,017
+    (dentro da faixa d < w, por isso a "faixa" ainda mede 8,5 m nesses dois); S1 → S4,
+    S2 → S3, S3 → S2 e S4 → S1 andam onde b = 0. Com γ = 0,5, b = 0,017 custa 0,85%
+    a mais por metro; descer mais uma linha exigiria passos de lado a mais na entrada e
+    na saída do corredor.
+  - Um plano anda pela linha central do lado errado: R058 (P21).
+  - Anel: os 212 planos idênticos aos do I6.3.
+  - Ao vivo: S3 → S1 no Nav2 em modo planejamento é idêntico ao offline (295 poses).
+  - Testes: os que liam o `field_warehouse` do repositório como versão 1 (leitura em
+    C++, golden das arestas sem penalidade, C_min no Python) passaram a usar uma cópia
+    congelada dele (`directional_cost_cpp/test/data/field_warehouse_v1`, os mesmos bytes
+    do campo de antes); `make_golden.py` reproduz as referências sem mudar valores.
+  - Figuras: `docs/evidencias/I6.6/warehouse_S3_S1.png` e `warehouse_S2_S4.png`;
+    tabela: `docs/evidencias/I6.6/corredor_b.md`.
+- **Situação:** resolvido no armazém para os planos que atravessam o corredor B. Fica
+  o caso de R058 (P21), em que a meta está dentro do corredor.
 
 ## P18. O suavizador não conhece o campo: depois de suavizado, o plano com campo às vezes custa mais que o original
 
@@ -603,3 +626,23 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   efeito no relatório.
 - **Situação:** registrado. Não afeta o armazém nem o anel (sem mão dupla). Precisa
   ser lembrado se uma regra de mão dupla passar por uma rampa.
+
+## P21. Com a meta dentro da mão sul do corredor B, o plano chega andando para −x sobre a linha central
+
+- **Data:** 2026-12-15 (I6.6)
+- **O que aconteceu:** no par aleatório R058, de (13,875; 1,825) a (9,775; 3,575), a
+  meta fica dentro da mão sul do corredor B (a mão de +x). O plano entra pelo leste e
+  anda 1,6 m para −x na linha y = 3,975, a linha de células mais próxima da linha
+  central, do lado sul (b = 0,983, κ = 0,02), e desce até a meta. No I6.3 o caminho
+  era o mesmo dentro do B; a penalidade não o mudou (integral de b de 1,18 m no I6.6).
+- **Causa:** nenhuma das alternativas é barata. Ir pela mão sul é ir contra (3·c0 por
+  metro com κ = 1). Ir pela mão norte e voltar exige atravessar a linha central duas
+  vezes, com passos de lado. Na linha central, κ ≈ 0, então o custo é c0' ≈ 1,49·c0 em
+  qualquer direção: ainda é o mais barato para um trecho curto. Com γ = 0,5, a
+  penalidade não basta para tirar o plano dali, e não foi ajustada.
+- **O que foi feito:** nada (pedido do I6.6: não ajustar γ nem w).
+- **Verificação:** `experiments/results/I6.6/corredor_b.csv` (linha R058). É o único
+  plano dos 212 com 1 m ou mais no B e menos da metade do trecho na mão certa, e o
+  único com integral de b acima de 1 m no I6.6.
+- **Situação:** registrado. É um caso de meta dentro do corredor e no sentido
+  contrário ao da mão. Pode pedir uma regra de aproximação, ou um γ maior, a decidir.

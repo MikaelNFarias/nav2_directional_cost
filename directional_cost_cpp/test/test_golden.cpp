@@ -167,7 +167,9 @@ void check_edges(const DirectionalField & f, const std::string & csv, const char
 
 TEST(Golden, Arestas10000SobreOFieldWarehouse)
 {
-  const DirectionalField f(FIELD_WAREHOUSE_YAML);     // versao 1: sem penalidade
+  // field_warehouse da versao 1 (sem penalidade), congelado em test/data no I6.6, quando o
+  // campo do repositorio passou para a versao 2
+  const DirectionalField f(FIELD_WAREHOUSE_V1_YAML);
   EXPECT_EQ(f.gamma(), 0.0);
   check_edges(f, std::string(GOLDEN_DIR) + "/golden_edges.csv", "v1");
 }
@@ -179,6 +181,10 @@ TEST(Golden, Arestas10000ComPenalidadeDaLinhaCentral)
   EXPECT_DOUBLE_EQ(f.gamma(), 0.5);
   check_edges(f, std::string(GOLDEN_DIR) + "/golden_edges_v2.csv", "v2");
   // (c) C_min (e a heuristica do Smac, que e C_min) nao muda com a penalidade
-  const DirectionalField v1(FIELD_WAREHOUSE_YAML);
+  const DirectionalField v1(FIELD_WAREHOUSE_V1_YAML);
+  // desde o I6.6 o campo do repositorio e este mesmo campo (mesmos bytes)
+  const DirectionalField repo(FIELD_WAREHOUSE_YAML);
+  EXPECT_EQ(repo.format_version(), 2);
+  EXPECT_EQ(repo.C_min(), f.C_min());
   EXPECT_EQ(f.C_min(), v1.C_min());
 }

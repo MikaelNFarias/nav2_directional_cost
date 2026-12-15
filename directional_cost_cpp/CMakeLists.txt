@@ -28,6 +28,7 @@ if(BUILD_TESTING)
   # Arquivo do campo do armazem, gerado por directional_cost_bringup/scripts/generate_field.py.
   target_compile_definitions(test_directional_cost_cpp PRIVATE
     FIELD_WAREHOUSE_YAML="${CMAKE_CURRENT_SOURCE_DIR}/../directional_cost_bringup/config/field_warehouse.yaml"
+    FIELD_WAREHOUSE_V1_YAML="${CMAKE_CURRENT_SOURCE_DIR}/test/data/field_warehouse_v1.yaml"
     FIELD_RING_YAML="${CMAKE_CURRENT_SOURCE_DIR}/../directional_cost_bringup/config/field_ring.yaml"
     # Referencias geradas por directional_cost_core/scripts/make_golden.py.
     GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/data")

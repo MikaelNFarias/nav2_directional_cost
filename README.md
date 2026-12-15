@@ -41,8 +41,9 @@ colcon test-result --verbose --test-result-base build/directional_cost_cpp
 
 O teste `Golden` compara o C++ com o núcleo Python em 30 000 casos (desde o I6.5):
 10 000 casos aleatórios da métrica combinada, com a penalidade da linha central
-(γ·b > 0 em 4 775); 10 000 arestas sobre o `field_warehouse` (versão 1, sem
-penalidade); e 10 000 arestas sobre `test/data/field_warehouse_v2` (o armazém gerado
+(γ·b > 0 em 4 775); 10 000 arestas sobre o `field_warehouse` da versão 1, sem
+penalidade (congelado em `test/data/field_warehouse_v1` no I6.6, quando o do
+repositório passou para a versão 2); e 10 000 arestas sobre `test/data/field_warehouse_v2` (o armazém gerado
 com γ = 0,5, só para o teste), 3 717 delas com b > 0 na célula de destino. O maior
 erro é 1,5e-14. As referências ficam em `directional_cost_cpp/test/data/` e são
 geradas com semente fixa.
@@ -256,8 +257,8 @@ Consequências:
   aumentar (P20). No armazém não há sobreposição.
 
 Python (`centerline.py`, `DirectionalField.base_cost`) e C++ (`penalized_base_cost`,
-`DirectionalField::metric_at_cell`) fazem a mesma conta. Os campos do repositório
-ainda não foram gerados de novo: são da versão 1 e dão o custo de antes.
+`DirectionalField::metric_at_cell`) fazem a mesma conta. Desde o I6.6, o
+`field_warehouse` e o `field_ring` são da versão 2, com γ = 0,5 e w = 0,3 m.
 
 ### Anel de circulação (comparação com Jeong et al.)
 
@@ -451,6 +452,38 @@ python3 experiments/scripts/plot_plans_i63.py
   - `rviz_*.png`: as capturas do RViz, com `rviz/warehouse_field_capture.rviz`, uma
     vista sem painéis com as setas do campo e o plano em vermelho.
 - **Achados:** P15 a P19 do diário.
+
+## Campos com penalidade da linha central (I6.6)
+
+Os dois campos foram gerados de novo (versão 2). O relatório do gerador está em
+`docs/evidencias/I6.6/gerador_*.txt`:
+
+| Campo | q máximo | C_min | Células com b > 0 |
+|---|---|---|---|
+| `field_warehouse` | 0,6367 | 0,7361 | 2 032 (b máximo 0,983) |
+| `field_ring` | 0,6367 | 0,7361 | 0 (sem mão dupla) |
+
+Os 5 canais antigos ficaram idênticos byte a byte; q máximo, C_min e a heurística do
+Smac não mudaram. Como a linha central do B (y = 4,0) cai na borda entre duas linhas de
+células, nenhuma célula tem b = 1: as duas mais próximas (y = 3,975 e 4,025) têm b =
+0,983.
+
+Os 212 planos foram refeitos em `experiments/results/I6.6/` (mesmo comando do I6.3):
+
+- anel: todos idênticos aos do I6.3 (caminhos, suavizados, custos e nós);
+- armazém: 102 de 212 mudaram (6 dos 12 pares entre estações), todos ao passar pelo
+  corredor B. Nenhum plano falhou, e o caminho bruto continua custando, no campo, no
+  máximo o do original nos 212.
+
+O efeito no corredor B (`python3 experiments/scripts/corridor_b_i66.py`; tabela em
+`docs/evidencias/I6.6/corredor_b.md`, detalhe por plano em
+`experiments/results/I6.6/corredor_b.csv`): a integral de b ao longo dos caminhos
+brutos dos 200 pares aleatórios caiu de 409,9 m (I6.3) para 40,4 m, e os pares entre
+estações saíram da linha central (y = 3,975/4,025) para y = 3,675–3,725 (mão de +x) ou
+4,275–4,325 (mão de −x). As figuras S3 → S1 e S2 → S4 (original, I6.3 e I6.6) saem de
+`python3 experiments/scripts/plot_plans_i66.py`. O plano S3 → S1 pedido ao Nav2 em
+modo planejamento (`experiments/results/I6.6/warehouse/nav2_live_plans.json`, 295 poses)
+é idêntico ao da ferramenta offline. Ver P17 e P21 no diário.
 
 ## Capturas para o texto
 
