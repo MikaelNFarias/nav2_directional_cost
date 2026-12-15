@@ -42,6 +42,7 @@ def test_le_exemplo(tmp_path):
     ({'corridors': [{'name': 'A', 'type': 'x', 'points': [[0, 0], [1, 0]], 'width': 1}]}, 'type'),
     ({'corridors': [{'name': 'A', 'type': 'mao_unica', 'points': [[0, 0], [1, 0]], 'width': 1}] * 2}, 'repetidos'),
     ({'ramp_params': {'phi_lim_deg': 95.0}}, 'phi_lim'),
+    ({'ramp_params': {'C_rr': 0.02}}, 'C_rr saiu do modelo'),   # c_b = c0 (I6.0)
 ])
 def test_erros(mudanca, msg):
     data = yaml.safe_load(EXEMPLO)

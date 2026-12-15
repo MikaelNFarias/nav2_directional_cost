@@ -1,7 +1,7 @@
 """Metrica combinada de corredor e rampa na mesma celula (Secao 4.6 do TCC).
 
-Por celula, com c_b = c0 + eps * C_rr (resistencia ao rolamento, aplicada em
-todas as celulas: e uma constante que nao muda caminhos), a = lam * kappa / 2 e
+Por celula, com c_b = c0 (a resistencia ao rolamento ja esta no c0, ver ramp.py),
+a = lam * kappa / 2 e
 delta, n e os parametros da rampa como em ramp.py:
 
     M     = (1 + a)^2 * c_b^2 * I + rho_f * grad_h grad_h^T + rho_l * n n^T
@@ -66,7 +66,7 @@ def combined_metric(c0, grad_h, kappa, e, lam, params=RampParams()):
     kappa = np.broadcast_to(kappa, k)
     e = np.broadcast_to(e, k + (2,))
 
-    cb = c0 + params.eps * params.C_rr
+    cb = c0
     M_ramp, omega_ramp = ramp_metric(c0, grad_h, params)              # c_b^2 I + termos da rampa
     M_corr, omega_corr = corridor_metric(cb, lam, kappa, e)           # (1 + a)^2 c_b^2 I, -a c_b e
     M = M_corr + M_ramp - (cb ** 2)[:, None, None] * np.eye(2)

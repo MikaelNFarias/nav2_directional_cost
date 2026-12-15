@@ -5,10 +5,12 @@ Com semente fixa, escreve em directional_cost_cpp/test/data/:
 - golden_metric.csv: 10 000 casos aleatorios da metrica combinada (c0, grad_h com
   inclinacao ate 15 graus, kappa*e com kappa em [0, 1], lam, direcao unitaria u) com o
   custo C(u), q e o limite inferior do custo (nan quando q > 1);
-- golden_edges.csv: 10 000 arestas aleatorias sobre o field_warehouse (ponto medio
+- golden_edges.csv: 10 000 arestas aleatorias sobre o field_warehouse (ponto de destino
   dentro dos corredores, dentro das rampas ou em qualquer lugar do salao e um pouco fora
-  da grade; comprimentos de 0,05 a 0,5 m; c0 de 1 a 3) com edge_cost calculado em Python
-  a partir do campo lido do .bin (load_field: os mesmos valores float32 que o C++ le).
+  da grade; c0 de 1 a 3) com edge_cost calculado em Python a partir do campo lido do .bin
+  (load_field: os mesmos valores float32 que o C++ le). Metade sao passos do Smac 2D
+  (do centro de uma celula ao centro de uma das 8 vizinhas); a outra metade, trechos de
+  direcao e comprimento (0,05 a 0,5 m) quaisquer.
 
 Os numeros sao gravados com repr (o menor texto que volta exatamente ao mesmo double).
 
@@ -95,7 +97,8 @@ def edge_cases(rng, n, fld, rules):
     anywhere = rect_sampler(rng, (g.origin_x - 0.5, g.origin_x + g.width * g.resolution + 0.5),
                             (g.origin_y - 0.5, g.origin_y + g.height * g.resolution + 0.5))
     rows = []
-    counts = {'corredor': 0, 'rampa': 0, 'qualquer lugar': 0}
+    counts = {'corredor': 0, 'rampa': 0, 'qualquer lugar': 0, 'passo do Smac': 0}
+    steps = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if (di, dj) != (0, 0)]
     for _ in range(n):
         r = rng.random()
         if r < 0.4:
@@ -107,22 +110,32 @@ def edge_cases(rng, n, fld, rules):
         else:
             mx, my = anywhere()
             counts['qualquer lugar'] += 1
-        length = rng.uniform(0.05, 0.5)
-        a = rng.uniform(-math.pi, math.pi)
-        dx, dy = 0.5 * length * math.cos(a), 0.5 * length * math.sin(a)
-        x0, y0, x1, y1 = mx - dx, my - dy, mx + dx, my + dy
+        if rng.random() < 0.5:
+            # passo do Smac 2D: destino no centro da celula sorteada, origem no centro de
+            # uma das 8 vizinhas (como Node2D::getCoords -> mapToWorld)
+            i = math.floor((mx - g.origin_x) / g.resolution)
+            j = math.floor((my - g.origin_y) / g.resolution)
+            di, dj = steps[rng.integers(len(steps))]
+            x1, y1 = g.origin_x + (i + 0.5) * g.resolution, g.origin_y + (j + 0.5) * g.resolution
+            x0, y0 = x1 - di * g.resolution, y1 - dj * g.resolution
+            counts['passo do Smac'] += 1
+        else:
+            length = rng.uniform(0.05, 0.5)
+            a = rng.uniform(-math.pi, math.pi)
+            x1, y1 = mx, my
+            x0, y0 = mx - length * math.cos(a), my - length * math.sin(a)
         c0 = rng.uniform(1.0, 3.0)
         rows.append([c0, x0, y0, x1, y1, edge_cost(fld, c0, x0, y0, x1, y1)])
     return rows, counts
 
 
 def classify(fld, rows):
-    """Quantas arestas tem o ponto medio fora da grade, em rampa, em corredor (sem rampa) e no resto."""
+    """Quantas arestas tem o destino fora da grade, em rampa, em corredor (sem rampa) e no resto."""
     g = fld.grid
     out = {'fora da grade': 0, 'rampa': 0, 'corredor': 0, 'sem campo': 0}
     for _, x0, y0, x1, y1, _ in rows:
-        i = math.floor((0.5 * (x0 + x1) - g.origin_x) / g.resolution)
-        j = math.floor((0.5 * (y0 + y1) - g.origin_y) / g.resolution)
+        i = math.floor((x1 - g.origin_x) / g.resolution)
+        j = math.floor((y1 - g.origin_y) / g.resolution)
         if not (0 <= i < g.width and 0 <= j < g.height):
             out['fora da grade'] += 1
         elif np.any(fld.grad_h[j, i] != 0):
@@ -167,14 +180,14 @@ def main():
     erows, counts = edge_cases(rng, args.n, fld, rules)
     write_csv(os.path.join(args.out_dir, 'golden_edges.csv'),
               [f'GERADO por directional_cost_core/scripts/make_golden.py, semente {args.seed}.',
-               f'edge_cost sobre {os.path.basename(args.field)} (valores float32 lidos do .bin).'],
+               f'edge_cost (celula de destino) sobre {os.path.basename(args.field)} (valores float32 lidos do .bin).'],
               ['c0', 'x0', 'y0', 'x1', 'y1', 'cost'], erows)
 
     qs = np.array([r[9] for r in mrows])
     print(f'golden_metric.csv: {len(mrows)} casos; q de {qs.min():.4f} a {qs.max():.4f}; '
           f'q > 1 em {n_q_gt_1}')
-    print(f'golden_edges.csv: {len(erows)} arestas; sorteio do ponto medio: {counts}')
-    print(f'  ponto medio por tipo de celula: {classify(fld, erows)}')
+    print(f'golden_edges.csv: {len(erows)} arestas; sorteio do destino: {counts}')
+    print(f'  destino por tipo de celula: {classify(fld, erows)}')
     print(f'arquivos em {args.out_dir}')
 
 

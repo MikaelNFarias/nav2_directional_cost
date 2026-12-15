@@ -41,7 +41,8 @@ def random_cells(rng, k=K, max_deg=20.0):
 
 
 def test_parametros_padrao():
-    assert (P.C_rr, P.phi_lim_deg, P.eps, P.delta_max, P.rho_f, P.rho_l) == (0.02, 15.0, 4.0, 8.0, 10.0, 20.0)
+    assert (P.phi_lim_deg, P.eps, P.delta_max, P.rho_f, P.rho_l) == (15.0, 4.0, 8.0, 10.0, 20.0)
+    assert not hasattr(P, 'C_rr')         # c_b = c0: a resistencia ao rolamento esta no c0
     assert P.tan_phi_lim == pytest.approx(math.tan(math.radians(15.0)))
     with pytest.raises(Exception):
         P.eps = 5.0                       # imutavel
@@ -67,7 +68,7 @@ def test_plano_e_isotropico(rng):
     """grad_h = 0: M = c_b^2 I e omega = 0."""
     c0 = rng.uniform(1.0, 3.0, K)
     M, omega = ramp_metric(c0, np.zeros((K, 2)))
-    cb = c0 + P.eps * P.C_rr
+    cb = c0
     np.testing.assert_allclose(M, (cb ** 2)[:, None, None] * np.eye(2), rtol=1e-15)
     np.testing.assert_array_equal(omega, 0.0)
 
@@ -78,25 +79,27 @@ def test_q_bate_com_a_formula(rng):
     M, omega = ramp_metric(c0, g)
     t = np.linalg.norm(g, axis=1)
     delta = P.delta_max * (t / P.tan_phi_lim) ** 2
-    cb = c0 + P.eps * P.C_rr
+    cb = c0
     expected = np.abs(P.eps - delta) * t / np.sqrt(cb ** 2 + P.rho_f * t ** 2)
     np.testing.assert_allclose(asymmetry_ratio(M, omega), expected, rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.parametrize('deg, sobe, desce, lateral', [
-    (5.0, 1.39, 0.84, 1.15),
-    (10.0, 1.31, 1.12, 1.34),
+@pytest.mark.parametrize('deg, sobe, desce, lateral, q', [
+    (5.0, 1.3129, 0.7622, 1.0738, 0.2654),
+    (10.0, 1.2394, 1.0505, 1.2735, 0.0825),
 ])
-def test_custos_de_referencia(deg, sobe, desce, lateral):
-    """c0 = 1, valores padrao: custos subindo, descendo e de lado (tolerancia 0,01)."""
+def test_custos_de_referencia(deg, sobe, desce, lateral, q):
+    """c0 = 1 (c_b = c0), valores padrao: custos subindo, descendo e de lado e q
+    (valores de referencia com 4 casas; tolerancia 5e-5)."""
     for heading in (0.0, 1.0, math.pi, -2.3):           # nao depende da orientacao da rampa
         g = grad_for(deg, heading)
         M, omega = ramp_metric(1.0, g)
         up, down, side = directions(g)
-        assert randers_cost(M, omega, up) == pytest.approx(sobe, abs=0.01)
-        assert randers_cost(M, omega, down) == pytest.approx(desce, abs=0.01)
-        assert randers_cost(M, omega, side) == pytest.approx(lateral, abs=0.01)
-        assert randers_cost(M, omega, -side) == pytest.approx(lateral, abs=0.01)
+        assert randers_cost(M, omega, up) == pytest.approx(sobe, abs=5e-5)
+        assert randers_cost(M, omega, down) == pytest.approx(desce, abs=5e-5)
+        assert randers_cost(M, omega, side) == pytest.approx(lateral, abs=5e-5)
+        assert randers_cost(M, omega, -side) == pytest.approx(lateral, abs=5e-5)
+        assert asymmetry_ratio(M, omega) == pytest.approx(q, abs=5e-5)
 
 
 def test_cruzamento_subir_descer():
@@ -164,8 +167,8 @@ def test_escalares_repetidos_para_K_celulas(rng):
 
 
 def test_parametros_personalizados():
-    """Com eps = delta_max = 0, rho_f = rho_l = 0 e C_rr = 0 a rampa nao muda o custo."""
-    p = RampParams(C_rr=0.0, eps=0.0, delta_max=0.0, rho_f=0.0, rho_l=0.0)
+    """Com eps = delta_max = 0 e rho_f = rho_l = 0 a rampa nao muda o custo."""
+    p = RampParams(eps=0.0, delta_max=0.0, rho_f=0.0, rho_l=0.0)
     M, omega = ramp_metric(2.0, grad_for(10.0, 0.3), p)
     np.testing.assert_allclose(M, 4.0 * np.eye(2))
     np.testing.assert_allclose(omega, 0.0)

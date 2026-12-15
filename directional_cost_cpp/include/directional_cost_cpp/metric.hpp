@@ -53,10 +53,11 @@ struct RandersMetric
 };
 
 // Parametros da rampa (valores padrao ESTIPULADOS para o TurtleBot3 Burger, nao medidos;
-// os mesmos de directional_cost_core.ramp.RampParams).
+// os mesmos de directional_cost_core.ramp.RampParams). Sem C_rr: a resistencia ao
+// rolamento esta no c0 (a energia de rolamento por metro horizontal e a mesma em qualquer
+// inclinacao), entao c_b = c0.
 struct RampParams
 {
-  double C_rr{0.02};          // coeficiente de resistencia ao rolamento
   double phi_lim_deg{15.0};   // inclinacao limite (graus)
   double eps{4.0};            // peso da energia
   double delta_max{8.0};      // risco de descida em phi_lim
@@ -109,7 +110,7 @@ inline double cost_lower_bound(const Sym2 & M, const Vec2 & omega)
 inline double cost_lower_bound(const RandersMetric & m) {return cost_lower_bound(m.M, m.omega);}
 
 // Metrica combinada de corredor e rampa na mesma celula (Secao 4.6):
-//   c_b   = c0 + eps * C_rr
+//   c_b   = c0 (a resistencia ao rolamento ja esta no c0)
 //   a     = lam * kappa / 2
 //   M     = (1 + a)^2 c_b^2 I + rho_f g g^T + rho_l n n^T,  n = g girado de 90 graus
 //   omega = (eps - delta) g - a c_b e,  delta = delta_max (|g| / tan(phi_lim))^2
@@ -120,7 +121,7 @@ inline RandersMetric combined_metric(
 {
   const double kappa = norm(kappa_e);
   const double a = 0.5 * lam * kappa;
-  const double cb = c0 + p.eps * p.C_rr;
+  const double cb = c0;
   const double t = norm(grad_h);
   const double r = t / p.tan_phi_lim();
   const double delta = p.delta_max * r * r;

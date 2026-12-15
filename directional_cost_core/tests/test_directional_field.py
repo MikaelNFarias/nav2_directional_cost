@@ -85,10 +85,10 @@ def test_relatorio(fld):
     assert lower[j, i] == report.C_min
     assert report.cells_q_ge_0_9 == int(np.sum(q[~np.isnan(q)] >= 0.9))
     assert report.cells_q_ge_1 == int(np.sum(q[~np.isnan(q)] >= 1.0))
-    # fora de corredores e rampas: q = 0 e limite = c_b = c0 + eps C_rr
+    # fora de corredores e rampas: q = 0 e limite = c_b = c0
     plain = (fld.kappa == 0) & (np.linalg.norm(fld.grad_h, axis=-1) == 0)
     np.testing.assert_allclose(q[plain], 0.0, atol=1e-15)
-    np.testing.assert_allclose(lower[plain], 1.0 + 4.0 * 0.02)
+    np.testing.assert_allclose(lower[plain], 1.0)
     assert 'q maximo' in report.text() and fld.validation['q_max'] == report.q_max
 
 
@@ -128,6 +128,16 @@ def test_ida_e_volta(tmp_path, fld):
     # gravar de novo o que foi lido da o mesmo arquivo
     save_field(str(tmp_path / 'de_novo.yaml'), back)
     assert (tmp_path / 'de_novo.bin').read_bytes() == (tmp_path / 'campo.bin').read_bytes()
+
+
+def test_campo_antigo_com_c_rr_e_recusado(tmp_path, fld):
+    """Campo gravado antes do I6.0 (com ramp_params.C_rr) nao e lido: precisa ser gerado de novo."""
+    save_field(str(tmp_path / 'c.yaml'), fld)
+    meta = yaml.safe_load((tmp_path / 'c.yaml').read_text())
+    meta['ramp_params']['C_rr'] = 0.02
+    (tmp_path / 'c.yaml').write_text(yaml.safe_dump(meta))
+    with pytest.raises(ValueError, match='C_rr'):
+        load_field(str(tmp_path / 'c.yaml'))
 
 
 def test_formato_do_binario(tmp_path, fld):
@@ -178,21 +188,64 @@ def test_sem_rampas_nas_regras(tmp_path):
     report, _, _ = validate_field(fld)
     # so corredor: forma normalizada, q = a / (1 + a) = 0.5 e limite = c_b
     assert report.q_max == pytest.approx(0.5)
-    assert report.C_min == pytest.approx(1.08)
+    assert report.C_min == pytest.approx(1.0)
     assert math.isfinite(report.C_min)
 
 
 def test_edge_cost(fld):
-    cb = 1.0 + 4.0 * 0.02
     # corredor U (+x, kappa = 1 no miolo, y = 1.85), fora da rampa r1 (x de 1.5 a 4.5)
-    assert edge_cost(fld, 1.0, 0.5, 1.85, 0.9, 1.85) == pytest.approx(0.4 * cb)
-    assert edge_cost(fld, 1.0, 0.9, 1.85, 0.5, 1.85) == pytest.approx(0.4 * cb * 3)
-    # fora da grade: so c_b
-    assert edge_cost(fld, 2.0, -5.0, -5.0, -5.0, -4.5) == pytest.approx(0.5 * 2.08)
+    assert edge_cost(fld, 1.0, 0.5, 1.85, 0.9, 1.85) == pytest.approx(0.4)
+    assert edge_cost(fld, 1.0, 0.9, 1.85, 0.5, 1.85) == pytest.approx(0.4 * 3)
+    # fora da grade: so c_b = c0
+    assert edge_cost(fld, 2.0, -5.0, -5.0, -5.0, -4.5) == pytest.approx(0.5 * 2.0)
     assert edge_cost(fld, 1.0, 1.0, 1.0, 1.0, 1.0) == 0.0
-    # igual ao custo da metrica do ponto medio
-    x0, y0, x1, y1 = 2.0, 1.6, 2.3, 2.0
-    j, i = int((1.8 - 0.5) / 0.05), int((2.15 + 1.0) / 0.05)
+    # igual ao custo da metrica da celula de destino (centro da celula (j, i) = (30, 66))
+    x0, y0, x1, y1 = 2.025, 1.625, 2.325, 2.025
+    j, i = 30, 66
+    assert (GRID.origin_x + (i + 0.5) * 0.05, GRID.origin_y + (j + 0.5) * 0.05) == \
+        (pytest.approx(x1), pytest.approx(y1))
     M, w = combined_metric(1.3, fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i], 2.0, RampParams())
     from directional_cost_core.cost import randers_cost
-    assert edge_cost(fld, 1.3, x0, y0, x1, y1) == pytest.approx(randers_cost(M, w, [0.3, 0.4]), abs=1e-14)
+    assert edge_cost(fld, 1.3, x0, y0, x1, y1) == pytest.approx(randers_cost(M, w, [0.3, 0.4]), abs=1e-14)  # C e homogeneo: C([0.3, 0.4]) = 0.5 C(u)
+
+
+def test_edge_cost_usa_a_celula_de_destino(fld):
+    """O custo de um passo depende so da celula de destino: a origem pode estar em
+    qualquer lugar (dentro ou fora da grade) sem mudar o C por metro."""
+    j, i = 30, 66
+    x1, y1 = GRID.origin_x + (i + 0.5) * 0.05, GRID.origin_y + (j + 0.5) * 0.05
+    from directional_cost_core.cost import randers_cost
+    M, w = combined_metric(1.0, fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i], 2.0, RampParams())
+    for dx, dy in ((0.05, 0.0), (-0.05, 0.05), (0.0, -0.05), (-30.0, 40.0)):
+        L = math.hypot(dx, dy)
+        u = np.array([dx, dy]) / L
+        assert edge_cost(fld, 1.0, x1 - dx, y1 - dy, x1, y1) == pytest.approx(L * randers_cost(M, w, u), rel=1e-14)
+    # passo para fora da grade: campo zero no destino, mesmo partindo de uma celula de rampa
+    assert edge_cost(fld, 1.0, x1, y1, x1, -2.0) == pytest.approx(y1 + 2.0, rel=1e-14)
+
+
+def test_sem_regras_custo_igual_a_c0(tmp_path):
+    """Sem corredores e sem rampas, o custo por metro e exatamente c0 em qualquer direcao."""
+    (tmp_path / 'r.yaml').write_text('version: 1\nweights: {w: 1.0, lam: 2.0}\n')
+    fld = build_field(GRID, load_rules(str(tmp_path / 'r.yaml')))
+    np.testing.assert_array_equal(fld.kappa, 0.0)
+    np.testing.assert_array_equal(fld.grad_h, 0.0)
+    report, q, lower = validate_field(fld, c0=1.0)
+    assert report.q_max == 0.0 and report.C_min == 1.0
+    rng = np.random.default_rng(7)
+    from directional_cost_core.cost import randers_cost
+    for c0 in (0.5, 1.0, 1.7, 3.0):
+        M, w = combined_metric(c0, [0.0, 0.0], 0.0, [0.0, 0.0], 2.0, RampParams())
+        np.testing.assert_array_equal(M, c0 ** 2 * np.eye(2))
+        np.testing.assert_array_equal(w, 0.0)
+        # direcoes dos passos do Smac (8-vizinhanca): exatamente c0
+        for u in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            assert randers_cost(M, w, u) == c0
+        for u in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+            assert edge_cost(fld, c0, 0.025, 1.025, 0.025 + 0.05 * u[0], 1.025 + 0.05 * u[1]) \
+                == pytest.approx(c0 * math.hypot(0.05, 0.05), rel=1e-15)
+        # direcoes quaisquer, dentro e fora da grade: c0 (ate o arredondamento do vetor unitario)
+        for _ in range(200):
+            x0, y0, x1, y1 = rng.uniform(-3.0, 7.0, 4)
+            L = math.hypot(x1 - x0, y1 - y0)
+            assert edge_cost(fld, c0, x0, y0, x1, y1) == pytest.approx(c0 * L, rel=2e-16 * 8)

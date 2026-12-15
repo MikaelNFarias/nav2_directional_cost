@@ -20,7 +20,7 @@ using directional_cost_cpp::randers_cost;
 namespace
 {
 constexpr double kPi = 3.14159265358979323846;
-const double kCb1 = 1.0 + 4.0 * 0.02;     // c_b com c0 = 1 e valores padrao
+const double kCb1 = 1.0;                  // c_b = c0 = 1 (a resistencia ao rolamento esta no c0)
 
 Vec2 dir(double th) {return {std::cos(th), std::sin(th)};}
 Vec2 grad_for(double deg, double heading)
@@ -81,20 +81,22 @@ TEST(Metric, LimiteInferiorAbaixoDoMenorCustoEQMaiorQue1)
 
 TEST(Ramp, CustosDeReferencia5e10Graus)
 {
-  // {graus, sobe, desce, lateral}: valores do pedido (tolerancia 0.01) e do Python (1e-12).
-  struct Ref {double deg, up, down, side, up_py, down_py, side_py;};
+  // {graus, sobe, desce, lateral, q}: valores do pedido (4 casas, tolerancia 5e-5) e do
+  // Python (1e-12), com c_b = c0 = 1.
+  struct Ref {double deg, up, down, side, q, up_py, down_py, side_py;};
   const Ref refs[] = {
-    {5.0, 1.39, 0.84, 1.15, 1.3902105837255729, 0.83953618436763255, 1.1486885238875886},
-    {10.0, 1.31, 1.12, 1.34, 1.3098955942168007, 1.1209989253028216, 1.3372449598017813},
+    {5.0, 1.3129, 0.7622, 1.0738, 0.2654, 1.3129029385386934, 0.7622285391807531, 1.0738181060640797},
+    {10.0, 1.2394, 1.0505, 1.2735, 0.0825, 1.2393990064327012, 1.0505023375187221, 1.2735085718263806},
   };
   for (const Ref & r : refs) {
     for (double heading : {0.0, 1.0, kPi, -2.3}) {
       const Vec2 g = grad_for(r.deg, heading);
       const RandersMetric m = combined_metric(1.0, g, Vec2{}, 2.0);
       const Vec2 up = dir(heading), down{-up.x, -up.y}, side{-up.y, up.x}, side2{up.y, -up.x};
-      EXPECT_NEAR(randers_cost(m, up), r.up, 0.01);
-      EXPECT_NEAR(randers_cost(m, down), r.down, 0.01);
-      EXPECT_NEAR(randers_cost(m, side), r.side, 0.01);
+      EXPECT_NEAR(randers_cost(m, up), r.up, 5e-5);
+      EXPECT_NEAR(randers_cost(m, down), r.down, 5e-5);
+      EXPECT_NEAR(randers_cost(m, side), r.side, 5e-5);
+      EXPECT_NEAR(asymmetry_ratio(m), r.q, 5e-5);
       EXPECT_NEAR(randers_cost(m, up), r.up_py, 1e-12);
       EXPECT_NEAR(randers_cost(m, down), r.down_py, 1e-12);
       EXPECT_NEAR(randers_cost(m, side), r.side_py, 1e-12);
@@ -142,22 +144,37 @@ TEST(Combined, IgualAoPython)
 {
   // combined_metric(1.7, [0.05, -0.08], kappa = 0.5, e = [0.6, 0.8], lam = 2.5) no Python.
   const RandersMetric m = combined_metric(1.7, Vec2{0.05, -0.08}, Vec2{0.3, 0.4}, 2.5);
-  EXPECT_NEAR(m.M.xx, 8.51955625, 1e-12);
-  EXPECT_NEAR(m.M.xy, 0.04, 1e-12);
-  EXPECT_NEAR(m.M.yy, 8.480556250000001, 1e-12);
-  EXPECT_NEAR(m.omega.x, -0.5170844034997808, 1e-12);
-  EXPECT_NEAR(m.omega.y, -1.1306649544003509, 1e-12);
-  EXPECT_NEAR(randers_cost(m, Vec2{0.6, -0.8}), 3.5022352842609523, 1e-12);
-  EXPECT_NEAR(asymmetry_ratio(m), 0.42601138433440228, 1e-12);
-  EXPECT_NEAR(cost_lower_bound(m), 1.6690693049213787, 1e-12);
+  EXPECT_NEAR(m.M.xx, 7.784406249999999, 1e-12);
+  EXPECT_NEAR(m.M.xy, 0.040000000000000015, 1e-12);
+  EXPECT_NEAR(m.M.yy, 7.745406249999999, 1e-12);
+  EXPECT_NEAR(m.omega.x, -0.48708440349978077, 1e-12);
+  EXPECT_NEAR(m.omega.y, -1.0906649544003508, 1e-12);
+  EXPECT_NEAR(randers_cost(m, Vec2{0.6, -0.8}), 3.358958389739075, 1e-12);
+  EXPECT_NEAR(asymmetry_ratio(m), 0.42820450785539543, 1e-12);
+  EXPECT_NEAR(cost_lower_bound(m), 1.5887691709033, 1e-12);
 }
 
-TEST(Combined, SemCampoIsotropicoComCb)
+TEST(Combined, SemCampoCustoExatamenteC0)
 {
-  const RandersMetric m = combined_metric(2.0, Vec2{}, Vec2{}, 2.0);
-  EXPECT_DOUBLE_EQ(m.M.xx, 2.08 * 2.08);
-  EXPECT_DOUBLE_EQ(m.M.xy, 0.0);
-  EXPECT_DOUBLE_EQ(m.M.yy, 2.08 * 2.08);
-  EXPECT_DOUBLE_EQ(m.omega.x, 0.0);
-  EXPECT_DOUBLE_EQ(m.omega.y, 0.0);
+  // c_b = c0: sem corredor e sem rampa, M = c0^2 I, omega = 0 e o custo e exatamente c0
+  // nas 8 direcoes dos passos do Smac (e c0 ate o arredondamento nas demais).
+  for (double c0 : {0.5, 1.0, 1.7, 2.0, 3.0}) {
+    const RandersMetric m = combined_metric(c0, Vec2{}, Vec2{}, 2.0);
+    EXPECT_EQ(m.M.xx, c0 * c0);
+    EXPECT_EQ(m.M.xy, 0.0);
+    EXPECT_EQ(m.M.yy, c0 * c0);
+    EXPECT_EQ(m.omega.x, 0.0);
+    EXPECT_EQ(m.omega.y, 0.0);
+    for (const Vec2 & u : {Vec2{1, 0}, Vec2{-1, 0}, Vec2{0, 1}, Vec2{0, -1}}) {
+      EXPECT_EQ(randers_cost(m, u), c0);
+    }
+    const double r = 1.0 / std::sqrt(2.0);
+    for (const Vec2 & u : {Vec2{r, r}, Vec2{-r, r}, Vec2{r, -r}, Vec2{-r, -r}}) {
+      EXPECT_NEAR(randers_cost(m, u), c0, 4e-16 * c0);
+    }
+    for (int k = 0; k < 360; k += 7) {
+      EXPECT_NEAR(randers_cost(m, dir(k * kPi / 180.0)), c0, 4e-16 * c0);
+    }
+    EXPECT_EQ(cost_lower_bound(m), c0);
+  }
 }

@@ -40,7 +40,7 @@ def test_formula_explicita(rng):
     lam = 2.0
     M, omega = combined_metric(c0, g, kappa, e, lam)
     a = lam * kappa / 2
-    cb = c0 + P.eps * P.C_rr
+    cb = c0
     n = np.column_stack((-g[:, 1], g[:, 0]))
     delta = descent_risk(np.linalg.norm(g, axis=1), P.delta_max, P.phi_lim_deg)
     M_exp = ((1 + a) * cb)[:, None, None] ** 2 * np.eye(2) \
@@ -55,7 +55,7 @@ def test_sem_rampa_igual_ao_corredor(rng):
     c0, _, kappa, e = random_cells(rng)
     for lam in (0.5, 2.0, 10.0):
         M, omega = combined_metric(c0, np.zeros((K, 2)), kappa, e, lam)
-        Mc, wc = corridor_metric(c0 + P.eps * P.C_rr, lam, kappa, e)
+        Mc, wc = corridor_metric(c0, lam, kappa, e)
         np.testing.assert_allclose(M, Mc, rtol=1e-14)
         np.testing.assert_allclose(omega, wc, rtol=1e-14, atol=1e-15)
 
@@ -74,11 +74,11 @@ def test_sem_rampa_e_sem_corredor_isotropico(rng):
     """grad_h = 0 e kappa = 0: M = c_b^2 I e omega = 0."""
     c0, _, _, e = random_cells(rng)
     M, omega = combined_metric(c0, np.zeros((K, 2)), np.zeros(K), e, 2.0)
-    cb = c0 + P.eps * P.C_rr
+    cb = c0
     np.testing.assert_allclose(M, (cb ** 2)[:, None, None] * np.eye(2), rtol=1e-15)
     np.testing.assert_array_equal(omega, 0.0)
     M1, w1 = combined_metric(1.0, [0.0, 0.0], 0.0, [0.0, 0.0], 2.0)     # e nulo aceito com kappa = 0
-    np.testing.assert_allclose(M1, (1 + P.eps * P.C_rr) ** 2 * np.eye(2))
+    np.testing.assert_array_equal(M1, np.eye(2))
     np.testing.assert_array_equal(w1, 0.0)
 
 

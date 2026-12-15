@@ -307,3 +307,37 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   `rviz_cima_mapa_costmap_global_estacoes.png` e
   `rviz_cima_mapa_costmap_global_estacoes_plano_S1_S3.png`.
 - **Situação:** feito. O plano S1 → S3 da captura passa pelo corredor A (261 poses).
+
+## P11. Pontos do Smac que afetam a integração do custo direcional
+
+- **Data:** 2026-12-15 (análise do Smac, antes do I6)
+- **O que aconteceu:** a leitura do `nav2_smac_planner` (relatório em
+  `docs/analise_smac.md`) mostrou quatro pontos que impedem uma integração ingênua:
+  1. com c0 = 1, a métrica combinada dá C = 1,08 em terreno plano fora do campo
+     (c_b = 1 + ε·C_rr), e não 1. O Smac ligado sem campo custaria 8% a mais por
+     célula que o original;
+  2. no Smac 2D, a heurística também é a régua da tolerância do objetivo
+     (`a_star.cpp:302`, `:333`, `:384-386`). Escalá-la por C_min dentro de
+     `Node2D::getHeuristicCost` encolheria a tolerância de 0,125 m para cerca de 0,10 m;
+  3. em passos de 8-vizinhança, o ponto médio usado por `edge_cost` cai exatamente na
+     borda entre células (passo reto) ou num canto (diagonal). O `floor` então depende
+     do arredondamento;
+  4. no Híbrido-A*, a expansão analítica aceita o trecho final até o objetivo (até
+     3 m) sem somar custo de travessia (`analytic_expansion.cpp:213-241`). O custo
+     direcional não atuaria ali.
+- **Verificação:** o C_min do `field_warehouse` validado em todas as 48 000 células
+  (não só nas livres) é o mesmo, 0,8142. Fora da grade, C = 1,08. A heurística
+  h = 0,8142 · distância continua admissível.
+- **O que foi feito:** nada no código. As propostas estão na seção 4 de
+  `docs/analise_smac.md`: normalizar C pelo valor no plano, especializar
+  `AStarAlgorithm<Node2D>::getHeuristicCost` e avaliar a métrica por célula de
+  origem e destino.
+- **Situação:** itens 1 e 3 resolvidos no I6.0:
+  - **item 1:** c_b = c0. O termo ε·C_rr saiu do núcleo, da biblioteca C++ e de
+    `rules_warehouse.yaml`. Regras e arquivos de campo que ainda tragam `C_rr` são
+    recusados com mensagem clara.
+  - **item 3:** `edge_cost` avalia a métrica na célula de destino.
+
+  Com isso, o campo regerado tem q máximo de 0,6367 e C_min de 0,7361, os dois na
+  célula (136,135); antes eram 0,6273 e 0,8142. Fora do campo, C = 1. Os itens 2 e 4
+  ficam para a modificação do Smac.

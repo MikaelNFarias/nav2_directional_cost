@@ -5,7 +5,9 @@ Por celula, com grad_h = (dh/dx, dh/dy) o gradiente da altura do piso:
 - t = tan(phi) = |grad_h|, em que phi e a inclinacao;
 - n = grad_h girado de 90 graus (mesmo modulo), ao longo da curva de nivel;
 - risco de descida:   delta = delta_max * (t / tan(phi_lim))^2;
-- custo de base:      c_b = c0 + eps * C_rr;
+- custo de base:      c_b = c0. A resistencia ao rolamento ja esta no c0: a energia
+  de rolamento por metro horizontal e a mesma em qualquer inclinacao, entao nao ha
+  termo eps * C_rr separado;
 - M     = c_b^2 * I + rho_f * grad_h grad_h^T + rho_l * n n^T;
 - omega = (eps - delta) * grad_h.
 
@@ -39,7 +41,6 @@ class RampParams:
 
     Atributos
     ---------
-    C_rr : coeficiente de resistencia ao rolamento (adimensional).
     phi_lim_deg : inclinacao limite, em graus; acima dela a celula vira obstaculo.
     eps : peso da energia (parte que encarece subir).
     delta_max : risco de descida quando phi = phi_lim.
@@ -47,7 +48,6 @@ class RampParams:
     rho_l : peso do risco de andar de lado (ao longo da curva de nivel).
     """
 
-    C_rr: float = 0.02
     phi_lim_deg: float = 15.0
     eps: float = 4.0
     delta_max: float = 8.0
@@ -57,7 +57,7 @@ class RampParams:
     def __post_init__(self):
         if not 0.0 < self.phi_lim_deg < 90.0:
             raise ValueError(f'phi_lim_deg deve estar em (0, 90); recebido {self.phi_lim_deg}')
-        for name in ('C_rr', 'eps', 'delta_max', 'rho_f', 'rho_l'):
+        for name in ('eps', 'delta_max', 'rho_f', 'rho_l'):
             if getattr(self, name) < 0.0:
                 raise ValueError(f'{name} deve ser >= 0; recebido {getattr(self, name)}')
 
@@ -133,7 +133,7 @@ def ramp_metric(c0, grad_h, params=RampParams()):
     """Metrica de Randers (M, omega) da rampa (Secao 4.5).
 
     M = c_b^2 I + rho_f g g^T + rho_l n n^T e omega = (eps - delta) g, com g = grad_h,
-    n = g girado de 90 graus, c_b = c0 + eps C_rr e delta = descent_risk(|g|, ...).
+    n = g girado de 90 graus, c_b = c0 e delta = descent_risk(|g|, ...).
 
     Parametros
     ----------
@@ -168,7 +168,7 @@ def ramp_metric(c0, grad_h, params=RampParams()):
 
     t = np.linalg.norm(g, axis=-1)
     delta = descent_risk(t, params.delta_max, params.phi_lim_deg)
-    cb = c0 + params.eps * params.C_rr
+    cb = c0
     n = np.stack((-g[:, 1], g[:, 0]), axis=-1)
     M = (cb ** 2)[:, None, None] * np.eye(2) \
         + params.rho_f * g[:, :, None] * g[:, None, :] \

@@ -34,8 +34,10 @@ weights:
   lam: 2.0        # ESCOLHA PROVISORIA: rever nos experimentos
 
 # Valores padrao de RampParams, estipulados para o TurtleBot3 Burger (nao medidos).
+# Sem C_rr (desde o I6.0): a resistencia ao rolamento ja esta no "1" do custo de base c0,
+# porque a energia de rolamento por metro horizontal e a mesma em qualquer inclinacao.
+# Assim c_b = c0, e sem corredor e sem rampa o custo e exatamente c0 em qualquer direcao.
 ramp_params:
-  C_rr: 0.02
   phi_lim_deg: 15.0
   eps: 4.0
   delta_max: 8.0

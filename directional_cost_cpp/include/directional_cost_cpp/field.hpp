@@ -92,7 +92,11 @@ public:
     lam_ = meta["weights"]["lam"].as<double>();
     w_ = meta["weights"]["w"].as<double>();
     const YAML::Node rp = meta["ramp_params"];
-    ramp_params_.C_rr = rp["C_rr"].as<double>();
+    if (rp["C_rr"]) {
+      throw std::runtime_error(
+              "campo: " + yaml_path + " tem ramp_params.C_rr, que saiu do modelo (c_b = c0); "
+              "gere o campo de novo com generate_field.py");
+    }
     ramp_params_.phi_lim_deg = rp["phi_lim_deg"].as<double>();
     ramp_params_.eps = rp["eps"].as<double>();
     ramp_params_.delta_max = rp["delta_max"].as<double>();
@@ -214,9 +218,11 @@ private:
   std::string yaml_path_;
 };
 
-// Custo de ir de (x0, y0) a (x1, y1): comprimento * C(ponto medio, direcao do trecho)
-// (custo discreto, Secao 4.1). c0 e o custo de base da celula do ponto medio (do costmap).
-// Fora da grade o campo e zero (so a resistencia ao rolamento: c_b = c0 + eps * C_rr).
+// Custo de ir de (x0, y0) a (x1, y1): comprimento * C(celula de destino, direcao do trecho)
+// (custo discreto, Secao 4.1), com a metrica da celula que contem (x1, y1) -- a mesma celula
+// de que o Smac le o costmap (Node2D::getTraversalCost). Nos passos do Smac (x1, y1) e o
+// centro da celula, entao a escolha nao depende de arredondamento. c0 e o custo de base.
+// Fora da grade o campo e zero: C = c0 em qualquer direcao.
 // Celulas steep nao sao tratadas aqui: devem ser obstaculo no costmap.
 inline double edge_cost(
   const DirectionalField & field, double c0, double x0, double y0, double x1, double y1)
@@ -226,7 +232,7 @@ inline double edge_cost(
   if (length <= 0.0) {
     return 0.0;
   }
-  const RandersMetric m = field.metric_at(c0, 0.5 * (x0 + x1), 0.5 * (y0 + y1));
+  const RandersMetric m = field.metric_at(c0, x1, y1);
   return length * randers_cost(m, Vec2{dx / length, dy / length});
 }
 

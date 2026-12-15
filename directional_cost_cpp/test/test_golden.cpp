@@ -138,7 +138,7 @@ TEST(Golden, Arestas10000SobreOFieldWarehouse)
     const double c = edge_cost(f, r[0], r[1], r[2], r[3], r[4]);
     e_edge.add(k, r[5], c);
     EXPECT_NEAR(c, r[5], kTol) << "aresta " << k;
-    const auto ij = f.world_to_cell(0.5 * (r[1] + r[3]), 0.5 * (r[2] + r[4]));
+    const auto ij = f.world_to_cell(r[3], r[4]);     // celula de destino
     const auto cell = f.at(ij.first, ij.second);
     if (!f.in_bounds(ij.first, ij.second)) {
       ++outside;
@@ -150,7 +150,7 @@ TEST(Golden, Arestas10000SobreOFieldWarehouse)
       ++none;
     }
   }
-  std::cout << "[ golden   ] arestas: " << rows.size() << " (ponto medio: " << ramp << " em rampa, "
+  std::cout << "[ golden   ] arestas: " << rows.size() << " (celula de destino: " << ramp << " em rampa, "
             << corridor << " em corredor, " << none << " sem campo, " << outside
             << " fora da grade)\n"
             << "[ golden   ] " << e_edge.text("edge_cost:") << std::endl;

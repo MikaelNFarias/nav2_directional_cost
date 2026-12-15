@@ -244,6 +244,9 @@ def load_field(yaml_path):
     e[nz] = v[nz] / kappa[nz, None]
     grid = Grid(float(meta['origin'][0]), float(meta['origin'][1]), float(meta['resolution']), W, H)
     tr = meta.get('transitions') or {}
+    if 'C_rr' in (meta.get('ramp_params') or {}):
+        raise ValueError(f'{yaml_path}: ramp_params.C_rr saiu do modelo (c_b = c0); '
+                         'gere o campo de novo com generate_field.py')
     return DirectionalField(grid=grid, kappa=kappa, e=e, grad_h=data[..., 2:4].copy(),
                             steep=data[..., 4] > 0.5, w=float(meta['weights']['w']),
                             lam=float(meta['weights']['lam']),
@@ -255,17 +258,19 @@ def load_field(yaml_path):
 # --- custo de um trecho ---------------------------------------------------------------------
 
 def edge_cost(fld, c0, x0, y0, x1, y1):
-    """Custo de ir de (x0, y0) a (x1, y1): comprimento * C(ponto medio, direcao do trecho)
-    (custo discreto, Secao 4.1), com a metrica combinada da celula do ponto medio e custo
-    de base c0. Fora da grade o campo e zero. Mesma definicao de edge_cost em
-    directional_cost_cpp/field.hpp."""
+    """Custo de ir de (x0, y0) a (x1, y1): comprimento * C(celula de destino, direcao do
+    trecho) (custo discreto, Secao 4.1), com a metrica combinada da celula que contem
+    (x1, y1) e custo de base c0. E a mesma celula que o Smac usa para o valor do costmap
+    (Node2D::getTraversalCost); nos passos do Smac (x1, y1) e o centro da celula, entao a
+    escolha nao depende de arredondamento. Fora da grade o campo e zero. Mesma definicao
+    de edge_cost em directional_cost_cpp/field.hpp."""
     dx, dy = x1 - x0, y1 - y0
     length = math.hypot(dx, dy)
     if length <= 0.0:
         return 0.0
     g = fld.grid
-    i = math.floor((0.5 * (x0 + x1) - g.origin_x) / g.resolution)
-    j = math.floor((0.5 * (y0 + y1) - g.origin_y) / g.resolution)
+    i = math.floor((x1 - g.origin_x) / g.resolution)
+    j = math.floor((y1 - g.origin_y) / g.resolution)
     if 0 <= i < g.width and 0 <= j < g.height:
         grad, kappa, e = fld.grad_h[j, i], fld.kappa[j, i], fld.e[j, i]
     else:

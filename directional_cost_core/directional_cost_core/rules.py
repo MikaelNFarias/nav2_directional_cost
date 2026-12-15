@@ -97,7 +97,11 @@ def parse_rules(data, base_dir=None):
         raise ValueError(f'weights.w deve ser >= 0; recebido {w}')
     if not lam > 0.0:
         raise ValueError(f'weights.lam deve ser > 0; recebido {lam}')
-    ramp_params = RampParams(**(data.get('ramp_params') or {}))
+    rp = dict(data.get('ramp_params') or {})
+    if 'C_rr' in rp:
+        raise ValueError('ramp_params.C_rr saiu do modelo (c_b = c0: a resistencia ao '
+                         'rolamento ja esta no c0); remova a chave')
+    ramp_params = RampParams(**rp)
     tr = data.get('transitions') or {}
     beta = float(tr.get('beta', 0.3))
     beta_c = float(tr.get('beta_c', 0.3))

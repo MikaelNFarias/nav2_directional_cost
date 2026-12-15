@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,7 +23,7 @@ using directional_cost_cpp::randers_cost;
 
 namespace
 {
-const double kCb1 = 1.08;
+const double kCb1 = 1.0;     // c_b = c0 = 1
 
 void expect_zero(const FieldCell & c)
 {
@@ -44,7 +45,7 @@ std::string write_synthetic(const std::string & name, int version = 1, int drop_
     << "resolution: 0.5\norigin: [-1.0, 2.0]\nwidth: 4\nheight: 3\n"
     << "channels: [kappa_e_x, kappa_e_y, dh_dx, dh_dy, steep]\n"
     << "weights: {w: 2.0, lam: 3.0}\n"
-    << "ramp_params: {C_rr: 0.01, phi_lim_deg: 12.0, eps: 3.0, delta_max: 6.0, rho_f: 5.0, rho_l: 7.0}\n"
+    << "ramp_params: {phi_lim_deg: 12.0, eps: 3.0, delta_max: 6.0, rho_f: 5.0, rho_l: 7.0}\n"
     << "validation: null\nsources: {}\n";
   std::vector<float> data;
   for (int j = 0; j < 3; ++j) {
@@ -106,6 +107,21 @@ TEST(Field, ArquivosInvalidos)
   EXPECT_THROW(DirectionalField("/nao/existe.yaml"), std::runtime_error);
   EXPECT_THROW(DirectionalField(write_synthetic("versao", 2)), std::runtime_error);
   EXPECT_THROW(DirectionalField(write_synthetic("curto", 1, 4)), std::runtime_error);
+  // campo antigo com ramp_params.C_rr (antes de c_b = c0): recusado, pede para gerar de novo
+  const std::string antigo = write_synthetic("antigo");
+  {
+    std::ifstream in(antigo);
+    std::string txt((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string chave = "ramp_params: {";
+    txt.replace(txt.find(chave), chave.size(), chave + "C_rr: 0.02, ");
+    std::ofstream(antigo) << txt;
+  }
+  try {
+    DirectionalField f(antigo);
+    ADD_FAILURE() << "campo com C_rr deveria ser recusado";
+  } catch (const std::runtime_error & e) {
+    EXPECT_NE(std::string(e.what()).find("C_rr"), std::string::npos) << e.what();
+  }
 }
 
 TEST(Field, LeituraDoFieldWarehouse)
@@ -118,7 +134,6 @@ TEST(Field, LeituraDoFieldWarehouse)
   EXPECT_DOUBLE_EQ(f.origin_y(), 0.0);
   EXPECT_DOUBLE_EQ(f.lam(), 2.0);
   EXPECT_DOUBLE_EQ(f.w(), 2.0);
-  EXPECT_DOUBLE_EQ(f.ramp_params().C_rr, 0.02);
   EXPECT_DOUBLE_EQ(f.ramp_params().phi_lim_deg, 15.0);
   EXPECT_DOUBLE_EQ(f.ramp_params().eps, 4.0);
   EXPECT_DOUBLE_EQ(f.ramp_params().delta_max, 8.0);
@@ -161,8 +176,8 @@ TEST(Field, ValidacaoDoArquivoReproduzidaEmC)
   const RandersMetric m = combined_metric(1.0, c.grad_h(), c.kappa_e(), f.lam(), f.ramp_params());
   EXPECT_NEAR(asymmetry_ratio(m), f.q_max(), 1e-6);
   EXPECT_NEAR(cost_lower_bound(m), f.C_min(), 1e-6);
-  EXPECT_NEAR(f.q_max(), 0.6272811475270317, 1e-15);
-  EXPECT_NEAR(f.C_min(), 0.8141779963559047, 1e-15);
+  EXPECT_NEAR(f.q_max(), 0.6367337802401031, 1e-15);
+  EXPECT_NEAR(f.C_min(), 0.7361078399608835, 1e-15);
 }
 
 TEST(EdgeCost, CorredorAFavorContraEForaDaGrade)
@@ -172,24 +187,31 @@ TEST(EdgeCost, CorredorAFavorContraEForaDaGrade)
   EXPECT_NEAR(edge_cost(f, 1.0, 5.0, 0.8, 5.5, 0.8), 0.5 * kCb1, 1e-6);
   EXPECT_NEAR(edge_cost(f, 1.0, 5.5, 0.8, 5.0, 0.8), 0.5 * kCb1 * 3.0, 1e-6);
   EXPECT_NEAR(edge_cost(f, 1.0, 5.0, 0.7, 5.0, 0.9), 0.2 * kCb1 * 2.0, 1e-6);   // transversal
-  // fora da grade: campo zero, so c_b = c0 + eps C_rr
-  EXPECT_NEAR(edge_cost(f, 1.5, -2.0, -2.0, -1.0, -2.0), 1.0 * 1.58, 1e-12);
+  // fora da grade: campo zero, C = c_b = c0
+  EXPECT_NEAR(edge_cost(f, 1.5, -2.0, -2.0, -1.0, -2.0), 1.0 * 1.5, 1e-12);
   // trecho nulo
   EXPECT_EQ(edge_cost(f, 1.0, 5.0, 0.8, 5.0, 0.8), 0.0);
 }
 
-TEST(EdgeCost, IgualAoCustoNoPontoMedio)
+TEST(EdgeCost, IgualAoCustoNaCelulaDeDestino)
 {
   const DirectionalField f(FIELD_WAREHOUSE_YAML);
   // trecho na bump_C (corredor C + rampa), diagonal
   const double x0 = 6.70, y0 = 7.10, x1 = 6.86, y1 = 7.22;
-  const FieldCell c = f.at_point(0.5 * (x0 + x1), 0.5 * (y0 + y1));
+  const FieldCell c = f.at_point(x1, y1);
   const RandersMetric m = combined_metric(1.3, c.grad_h(), c.kappa_e(), f.lam(), f.ramp_params());
   const double L = std::hypot(x1 - x0, y1 - y0);
   EXPECT_NEAR(edge_cost(f, 1.3, x0, y0, x1, y1), L * randers_cost(m, Vec2{(x1 - x0) / L, (y1 - y0) / L}),
     1e-14);
   EXPECT_NEAR(edge_cost(f, 1.3, x0, y0, x1, y1), randers_cost(m, Vec2{x1 - x0, y1 - y0}), 1e-14);
-  // ida e volta: a diferenca e 2 <omega, d>
-  const double d = edge_cost(f, 1.3, x0, y0, x1, y1) - edge_cost(f, 1.3, x1, y1, x0, y0);
-  EXPECT_NEAR(d, 2.0 * (m.omega.x * (x1 - x0) + m.omega.y * (y1 - y0)), 1e-14);
+  // so a celula de destino conta: outra origem com a mesma direcao da o mesmo C por metro
+  const double xs = x1 - 3.0 * (x1 - x0), ys = y1 - 3.0 * (y1 - y0);
+  EXPECT_NEAR(edge_cost(f, 1.3, xs, ys, x1, y1), 3.0 * edge_cost(f, 1.3, x0, y0, x1, y1), 1e-13);
+  // ida e volta entre centros de celulas vizinhas: cada sentido usa a sua celula de destino
+  const double ax = 6.775, ay = 6.825, bx = 6.825, by = 6.825;    // (i, j) = (135, 136) -> (136, 136)
+  const FieldCell ca = f.at(135, 136), cb = f.at(136, 136);
+  const RandersMetric ma = combined_metric(1.0, ca.grad_h(), ca.kappa_e(), f.lam(), f.ramp_params());
+  const RandersMetric mb = combined_metric(1.0, cb.grad_h(), cb.kappa_e(), f.lam(), f.ramp_params());
+  EXPECT_NEAR(edge_cost(f, 1.0, ax, ay, bx, by), 0.05 * randers_cost(mb, Vec2{1, 0}), 1e-14);
+  EXPECT_NEAR(edge_cost(f, 1.0, bx, by, ax, ay), 0.05 * randers_cost(ma, Vec2{-1, 0}), 1e-14);
 }
