@@ -867,3 +867,40 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   da busca.
 - **O que foi feito:** nada (sem ajuste).
 - **Situação:** registrado. O limiar de cerca de 6 m depende de λ e da geometria do mapa.
+
+## P30. Limiar da contramão: a fórmula L < D/λ erra 3 de 150 casos, todos perto do limiar
+
+- **Data:** 2026-12-15 (I10.6)
+- **O que aconteceu:** 50 pares contra a seta no corredor C, método completo, λ = 2, 4 e 8.
+  - **Acertos da previsão** (contramão se L < D/λ, κ = 1): 48 de 50 com λ = 2, 50 de 50
+    com λ = 4 e 49 de 50 com λ = 8.
+  - **Limiar observado:**
+    - λ = 2: entre 5,85 m (maior L com contramão) e 6,15 m (menor L com desvio);
+    - λ = 4: entre 3,75 m e 4,05 m;
+    - λ = 8: entre 2,40 m e 2,50 m.
+  - **Limiar previsto** (D médio / λ): 7,76, 4,03 e 2,02 m. A média não serve bem com
+    λ = 2, porque D varia de par para par (o desvio é mais curto quando início e objetivo
+    estão perto das pontas do corredor). A previsão par a par é que acerta.
+  - **Erros:**
+
+    | Par | λ | L (m) | D/λ (m) | Previsto | Observado |
+    |---|---|---|---|---|---|
+    | C001 | 2 | 5,85 | 5,40 | desvio | contramão |
+    | C009i | 2 | 5,80 | 5,50 | desvio | contramão |
+    | C043 | 8 | 2,40 | 2,33 | desvio | contramão |
+
+    C043 também parou pela regra de aproximação (P26).
+- **Causa:** nos três erros a busca está certa: a contramão custa menos que o melhor
+  desvio medido com o corredor fechado.
+  - Custo no campo, caminho bruto:
+    - C001: 17,51 contra 17,73;
+    - C009i: 17,65 contra 17,93;
+    - C043: 21,62 contra 21,89.
+  - O goal_cost do Smac confirma: C001 350,3 contra 354,7; C009i 353,1 contra 358,6.
+  - A fórmula supõe c0 = 1 e custo c0 por metro no desvio. O desvio real custa cerca de 4%
+    a mais por metro (c0 com inflação, penalidade da linha central, transições e
+    diagonais). Isso desloca o limiar real para L um pouco maior que D/λ.
+- **O que foi feito:** nada (sem ajuste).
+- **Situação:** registrado. A fórmula descreve bem o comportamento; o erro dela é da ordem
+  de 0,5 m no limiar.
+- **Evidência:** `docs/evidencias/I10.6/limiar.md`.

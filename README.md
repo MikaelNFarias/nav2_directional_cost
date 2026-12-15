@@ -663,6 +663,23 @@ ros2 run directional_cost_experiments run_experiment experiments/config/E7.yaml
 - **Resumo:** `python3 experiments/scripts/e7_i105.py` grava
   `experiments/results/E7/e7_corredor_c.csv` e `docs/evidencias/I10.5/e7_resumo.md`.
 
+## Limiar da contramão no corredor C (I10.6)
+
+Confere a previsão L < D/(λκ), com κ = 1, nos 50 pares contra a seta do E7 ampliado, com
+λ = 2 (E7), 4 e 8 (campos do E4).
+
+- `experiments/config/E7_lambda.yaml` roda o completo com λ = 4 e 8:
+
+```bash
+ros2 run directional_cost_experiments run_experiment experiments/config/E7_lambda.yaml
+```
+
+- `python3 experiments/scripts/e7_limiar_i106.py` (com o workspace carregado):
+  - mede D, rodando com o corredor C fechado os pares que foram pela contramão, em
+    `experiments/results/E7_lambda/medida_D/` (só para medir D, não é resultado);
+  - grava `experiments/results/E7_lambda/limiar_contramao.csv` e
+    `docs/evidencias/I10.6/limiar.md`.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

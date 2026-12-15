@@ -1,0 +1,22 @@
+# GERADO por experiments/scripts/e7_limiar_i106.py: so para medir D, nao e resultado
+format_version: 1
+description: costmap global congelado com o corredor C fechado na coluna i = 148 (x
+  = 7.425 m, y 6.3-8.1), so para medir D (I10.6)
+data_file: costmap_bloqueado.bin
+dtype: uint8
+layout: size_y x size_x, indice i + j * size_x, linha 0 = menor y
+resolution: 0.05000000074505806
+origin:
+- 0.0
+- 0.0
+size_x: 300
+size_y: 160
+frame_id: map
+layer: master
+source:
+  topic: /global_costmap/costmap_raw
+  map: warehouse.yaml
+  params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+  stamp:
+  - 6
+  - 400000000

@@ -1,0 +1,15 @@
+# Experimento E7 com outros lambda (I10.6, modo planejamento): metodo completo nos 100 pares
+# do corredor C (E7 ampliado) com os campos do armazem de lambda = 4 e 8 do E4
+# (experiments/scripts/e4_fields_i103.py). O lambda = 2 e o do E7 (experiments/config/E7.yaml).
+# Rodar (da raiz do repositorio, com o workspace carregado):
+#   ros2 run directional_cost_experiments run_experiment experiments/config/E7_lambda.yaml
+experiment: E7_lambda
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse_lam4: experiments/results/E4/fields/field_warehouse_lam4.yaml
+  warehouse_lam8: experiments/results/E4/fields/field_warehouse_lam8.yaml
+pair_sets:
+  corridor_c_100: experiments/pairs/corridor_c_50_ida_volta.csv
+methods: [completo]
