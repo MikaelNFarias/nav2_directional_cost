@@ -1,0 +1,195 @@
+// Testes da leitura do arquivo do campo e do custo de um trecho.
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "directional_cost_cpp/field.hpp"
+
+using directional_cost_cpp::DirectionalField;
+using directional_cost_cpp::FieldCell;
+using directional_cost_cpp::RandersMetric;
+using directional_cost_cpp::Vec2;
+using directional_cost_cpp::asymmetry_ratio;
+using directional_cost_cpp::combined_metric;
+using directional_cost_cpp::cost_lower_bound;
+using directional_cost_cpp::edge_cost;
+using directional_cost_cpp::randers_cost;
+
+namespace
+{
+const double kCb1 = 1.08;
+
+void expect_zero(const FieldCell & c)
+{
+  EXPECT_EQ(c.kappa_e_x, 0.0);
+  EXPECT_EQ(c.kappa_e_y, 0.0);
+  EXPECT_EQ(c.dh_dx, 0.0);
+  EXPECT_EQ(c.dh_dy, 0.0);
+  EXPECT_EQ(c.steep, 0.0);
+}
+
+// Campo sintetico 4 x 3 com origem (-1, 2) e resolucao 0.5: canal c da celula (i, j) = 100 j + 10 i + c.
+std::string write_synthetic(const std::string & name, int version = 1, int drop_bytes = 0)
+{
+  const std::string dir = ::testing::TempDir();
+  const std::string yaml = dir + name + ".yaml";
+  std::ofstream y(yaml);
+  y << "format_version: " << version << "\n"
+    << "data_file: " << name << ".bin\ndtype: float32\nbyte_order: little\n"
+    << "resolution: 0.5\norigin: [-1.0, 2.0]\nwidth: 4\nheight: 3\n"
+    << "channels: [kappa_e_x, kappa_e_y, dh_dx, dh_dy, steep]\n"
+    << "weights: {w: 2.0, lam: 3.0}\n"
+    << "ramp_params: {C_rr: 0.01, phi_lim_deg: 12.0, eps: 3.0, delta_max: 6.0, rho_f: 5.0, rho_l: 7.0}\n"
+    << "validation: null\nsources: {}\n";
+  std::vector<float> data;
+  for (int j = 0; j < 3; ++j) {
+    for (int i = 0; i < 4; ++i) {
+      for (int c = 0; c < 5; ++c) {
+        data.push_back(static_cast<float>(100 * j + 10 * i + c));
+      }
+    }
+  }
+  std::ofstream b(dir + name + ".bin", std::ios::binary);
+  b.write(reinterpret_cast<const char *>(data.data()),
+    static_cast<std::streamsize>(data.size() * sizeof(float) - drop_bytes));
+  return yaml;
+}
+}  // namespace
+
+TEST(Field, SinteticoIndicesEOrdemDasLinhas)
+{
+  const DirectionalField f(write_synthetic("sintetico"));
+  EXPECT_EQ(f.width(), 4);
+  EXPECT_EQ(f.height(), 3);
+  EXPECT_DOUBLE_EQ(f.resolution(), 0.5);
+  EXPECT_DOUBLE_EQ(f.origin_x(), -1.0);
+  EXPECT_DOUBLE_EQ(f.origin_y(), 2.0);
+  EXPECT_DOUBLE_EQ(f.lam(), 3.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().phi_lim_deg, 12.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().rho_l, 7.0);
+  EXPECT_FALSE(f.has_validation());
+  for (int j = 0; j < 3; ++j) {
+    for (int i = 0; i < 4; ++i) {
+      const FieldCell c = f.at(i, j);
+      EXPECT_EQ(c.kappa_e_x, 100 * j + 10 * i);
+      EXPECT_EQ(c.steep, 100 * j + 10 * i + 4);
+      // centro da celula: linha 0 = menor y
+      const FieldCell p = f.at_point(-1.0 + (i + 0.5) * 0.5, 2.0 + (j + 0.5) * 0.5);
+      EXPECT_EQ(p.dh_dy, 100 * j + 10 * i + 3);
+    }
+  }
+  // bordas: a celula contem o lado de baixo/esquerda
+  EXPECT_EQ(f.at_point(-1.0, 2.0).kappa_e_x, 0.0);
+  EXPECT_EQ(f.at_point(-0.5, 2.5).kappa_e_x, 110.0);
+}
+
+TEST(Field, CampoZeroForaDaGrade)
+{
+  const DirectionalField f(write_synthetic("fora"));
+  expect_zero(f.at(-1, 0));
+  expect_zero(f.at(0, -1));
+  expect_zero(f.at(4, 0));
+  expect_zero(f.at(0, 3));
+  expect_zero(f.at_point(-1.0001, 2.2));
+  expect_zero(f.at_point(1.0, 2.2));         // x = origem + 4 * 0.5: ja fora
+  expect_zero(f.at_point(0.0, 3.5));
+  expect_zero(f.at_point(0.0, 1.99));
+}
+
+TEST(Field, ArquivosInvalidos)
+{
+  EXPECT_THROW(DirectionalField("/nao/existe.yaml"), std::runtime_error);
+  EXPECT_THROW(DirectionalField(write_synthetic("versao", 2)), std::runtime_error);
+  EXPECT_THROW(DirectionalField(write_synthetic("curto", 1, 4)), std::runtime_error);
+}
+
+TEST(Field, LeituraDoFieldWarehouse)
+{
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);
+  EXPECT_EQ(f.width(), 300);
+  EXPECT_EQ(f.height(), 160);
+  EXPECT_DOUBLE_EQ(f.resolution(), 0.05);
+  EXPECT_DOUBLE_EQ(f.origin_x(), 0.0);
+  EXPECT_DOUBLE_EQ(f.origin_y(), 0.0);
+  EXPECT_DOUBLE_EQ(f.lam(), 2.0);
+  EXPECT_DOUBLE_EQ(f.w(), 2.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().C_rr, 0.02);
+  EXPECT_DOUBLE_EQ(f.ramp_params().phi_lim_deg, 15.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().eps, 4.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().delta_max, 8.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().rho_f, 10.0);
+  EXPECT_DOUBLE_EQ(f.ramp_params().rho_l, 20.0);
+  ASSERT_TRUE(f.has_validation());
+
+  // Celulas (i, j) com os valores lidos pelo Python (load_field).
+  struct Ref {int i, j; double kx, ky, gx, gy, steep;};
+  const Ref refs[] = {
+    {140, 80, -0.019675925374031067, 0.0, 0.0, 0.0, 0.0},    // corredor B, linha central
+    {140, 76, 0.6238425970077515, 0.0, 0.0, 0.0, 0.0},       // corredor B, mao sul (+x)
+    {140, 84, -0.84375, 0.0, 0.0, 0.0, 0.0},                 // corredor B, mao norte (-x)
+    {100, 16, 1.0, 0.0, 0.0, 0.0, 0.0},                      // corredor A (+x)
+    {130, 144, -1.0, 0.0, 0.17632697522640228, 0.0, 0.0},    // corredor C sobre a bump_C
+    {135, 136, -1.0, 0.0, 0.10302016139030457, 0.0, 0.0},    // celula do q maximo
+    {258, 80, 0.0, 0.0, 0.0, 0.0, 0.0},                      // plano da ramp_east
+  };
+  for (const Ref & r : refs) {
+    const FieldCell c = f.at(r.i, r.j);
+    EXPECT_EQ(c.kappa_e_x, r.kx) << r.i << ", " << r.j;
+    EXPECT_EQ(c.kappa_e_y, r.ky);
+    EXPECT_EQ(c.dh_dx, r.gx);
+    EXPECT_EQ(c.dh_dy, r.gy);
+    EXPECT_EQ(c.steep, r.steep);
+  }
+  // ponto (x, y) -> celula (floor(x / 0.05), floor(y / 0.05))
+  EXPECT_EQ(f.at_point(7.01, 3.81).kappa_e_x, f.at(140, 76).kappa_e_x);
+  expect_zero(f.at_point(-0.01, 1.0));
+  expect_zero(f.at_point(15.0, 1.0));
+  expect_zero(f.at_point(3.0, 8.0));
+}
+
+TEST(Field, ValidacaoDoArquivoReproduzidaEmC)
+{
+  // q e limite inferior na celula do q maximo (136, 135) -> (i, j) = (135, 136), com c0 = 1.
+  // O .bin guarda float32, por isso a tolerancia de 1e-6 em relacao ao Python (float64).
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);
+  const FieldCell c = f.at(135, 136);
+  const RandersMetric m = combined_metric(1.0, c.grad_h(), c.kappa_e(), f.lam(), f.ramp_params());
+  EXPECT_NEAR(asymmetry_ratio(m), f.q_max(), 1e-6);
+  EXPECT_NEAR(cost_lower_bound(m), f.C_min(), 1e-6);
+  EXPECT_NEAR(f.q_max(), 0.6272811475270317, 1e-15);
+  EXPECT_NEAR(f.C_min(), 0.8141779963559047, 1e-15);
+}
+
+TEST(EdgeCost, CorredorAFavorContraEForaDaGrade)
+{
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);
+  // corredor A (kappa = 1, +x) em y = 0.8: a favor = L c_b, contra = L c_b (1 + 2a), a = 1
+  EXPECT_NEAR(edge_cost(f, 1.0, 5.0, 0.8, 5.5, 0.8), 0.5 * kCb1, 1e-6);
+  EXPECT_NEAR(edge_cost(f, 1.0, 5.5, 0.8, 5.0, 0.8), 0.5 * kCb1 * 3.0, 1e-6);
+  EXPECT_NEAR(edge_cost(f, 1.0, 5.0, 0.7, 5.0, 0.9), 0.2 * kCb1 * 2.0, 1e-6);   // transversal
+  // fora da grade: campo zero, so c_b = c0 + eps C_rr
+  EXPECT_NEAR(edge_cost(f, 1.5, -2.0, -2.0, -1.0, -2.0), 1.0 * 1.58, 1e-12);
+  // trecho nulo
+  EXPECT_EQ(edge_cost(f, 1.0, 5.0, 0.8, 5.0, 0.8), 0.0);
+}
+
+TEST(EdgeCost, IgualAoCustoNoPontoMedio)
+{
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);
+  // trecho na bump_C (corredor C + rampa), diagonal
+  const double x0 = 6.70, y0 = 7.10, x1 = 6.86, y1 = 7.22;
+  const FieldCell c = f.at_point(0.5 * (x0 + x1), 0.5 * (y0 + y1));
+  const RandersMetric m = combined_metric(1.3, c.grad_h(), c.kappa_e(), f.lam(), f.ramp_params());
+  const double L = std::hypot(x1 - x0, y1 - y0);
+  EXPECT_NEAR(edge_cost(f, 1.3, x0, y0, x1, y1), L * randers_cost(m, Vec2{(x1 - x0) / L, (y1 - y0) / L}),
+    1e-14);
+  EXPECT_NEAR(edge_cost(f, 1.3, x0, y0, x1, y1), randers_cost(m, Vec2{x1 - x0, y1 - y0}), 1e-14);
+  // ida e volta: a diferenca e 2 <omega, d>
+  const double d = edge_cost(f, 1.3, x0, y0, x1, y1) - edge_cost(f, 1.3, x1, y1, x0, y0);
+  EXPECT_NEAR(d, 2.0 * (m.omega.x * (x1 - x0) + m.omega.y * (y1 - y0)), 1e-14);
+}

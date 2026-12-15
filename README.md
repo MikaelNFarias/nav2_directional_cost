@@ -10,6 +10,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
 | `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), e campo completo com validação da métrica e gravação e leitura do arquivo do campo (Seção 4.6), em Python puro com numpy; importável sem o ROS. |
+| `directional_cost_cpp` | Biblioteca C++17 só de cabeçalhos, equivalente ao núcleo em Python: leitura do arquivo do campo (`field.hpp`, cinco canais por célula ou por ponto, campo zero fora da grade), métrica combinada, custo de Randers, q e limite inferior (`metric.hpp`), e `edge_cost`, o custo de um trecho pelo ponto médio (Seção 4.1). Usa só yaml-cpp, sem ROS, e não aloca memória nas funções de custo. |
 | `directional_cost_ros` | Nós ROS 2 do custo direcional. Por enquanto, o `field_visualizer`, que lê o arquivo do campo e publica as setas κ·e e ∇h (`/directional_field/arrows`) e o q com c0 = 1 (`/directional_field/q`) para o RViz. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
@@ -28,6 +29,17 @@ Ou sem o ROS, de dentro de `directional_cost_core/`:
 ```bash
 PYTHONPATH=. python3 -m pytest tests/
 ```
+
+## Testes da biblioteca C++
+
+```bash
+colcon build --symlink-install --packages-select directional_cost_cpp
+colcon test --packages-select directional_cost_cpp
+colcon test-result --verbose --test-result-base build/directional_cost_cpp
+```
+
+Para usar em outro pacote: `find_package(directional_cost_cpp REQUIRED)` e
+`target_link_libraries(alvo directional_cost_cpp::directional_cost_cpp)`.
 
 ## Origem do `nav2_smac_planner`
 

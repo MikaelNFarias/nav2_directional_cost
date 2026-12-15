@@ -1,0 +1,235 @@
+// Leitura do arquivo do campo direcional (mesmo formato de
+// directional_cost_core.directional_field.save_field, versao 1) e custo de um trecho.
+//
+// .bin: float32 little-endian, H x W x 5, canal mais rapido: o canal c da celula (i, j)
+// (coluna i, linha j) esta no indice (j * W + i) * 5 + c. Canais:
+// [kappa*e_x, kappa*e_y, dh/dx, dh/dy, steep]. Linha 0 = menor y, como o costmap.
+#ifndef DIRECTIONAL_COST_CPP__FIELD_HPP_
+#define DIRECTIONAL_COST_CPP__FIELD_HPP_
+
+#include <yaml-cpp/yaml.h>
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "directional_cost_cpp/metric.hpp"
+
+namespace directional_cost_cpp
+{
+
+constexpr int kFieldFormatVersion = 1;
+constexpr int kNumChannels = 5;
+inline const std::array<const char *, kNumChannels> & channel_names()
+{
+  static const std::array<const char *, kNumChannels> names{
+    "kappa_e_x", "kappa_e_y", "dh_dx", "dh_dy", "steep"};
+  return names;
+}
+
+// Os 5 canais de uma celula (zero fora da grade).
+struct FieldCell
+{
+  double kappa_e_x{0.0};
+  double kappa_e_y{0.0};
+  double dh_dx{0.0};
+  double dh_dy{0.0};
+  double steep{0.0};
+
+  Vec2 kappa_e() const {return {kappa_e_x, kappa_e_y};}
+  Vec2 grad_h() const {return {dh_dx, dh_dy};}
+  double kappa() const {return std::hypot(kappa_e_x, kappa_e_y);}
+  bool is_steep() const {return steep > 0.5;}
+};
+
+class DirectionalField
+{
+public:
+  DirectionalField() = default;
+  explicit DirectionalField(const std::string & yaml_path) {load(yaml_path);}
+
+  // Le o .yaml e o .bin indicado nele (relativo a pasta do .yaml). Erro: std::runtime_error.
+  void load(const std::string & yaml_path)
+  {
+    YAML::Node meta;
+    try {
+      meta = YAML::LoadFile(yaml_path);
+    } catch (const YAML::Exception & ex) {
+      throw std::runtime_error("campo: nao consegui ler " + yaml_path + ": " + ex.what());
+    }
+    if (!meta["format_version"] || meta["format_version"].as<int>() != kFieldFormatVersion) {
+      throw std::runtime_error("campo: versao do formato nao suportada em " + yaml_path);
+    }
+    if (meta["dtype"].as<std::string>() != "float32" ||
+      meta["byte_order"].as<std::string>() != "little")
+    {
+      throw std::runtime_error("campo: so float32 little-endian e suportado");
+    }
+    const YAML::Node ch = meta["channels"];
+    if (!ch || !ch.IsSequence() || ch.size() != kNumChannels) {
+      throw std::runtime_error("campo: lista de canais inesperada em " + yaml_path);
+    }
+    for (int c = 0; c < kNumChannels; ++c) {
+      if (ch[c].as<std::string>() != channel_names()[c]) {
+        throw std::runtime_error("campo: canal " + std::to_string(c) + " deveria ser " +
+                channel_names()[c]);
+      }
+    }
+    width_ = meta["width"].as<int>();
+    height_ = meta["height"].as<int>();
+    resolution_ = meta["resolution"].as<double>();
+    origin_x_ = meta["origin"][0].as<double>();
+    origin_y_ = meta["origin"][1].as<double>();
+    if (width_ <= 0 || height_ <= 0 || !(resolution_ > 0.0)) {
+      throw std::runtime_error("campo: grade invalida em " + yaml_path);
+    }
+    lam_ = meta["weights"]["lam"].as<double>();
+    w_ = meta["weights"]["w"].as<double>();
+    const YAML::Node rp = meta["ramp_params"];
+    ramp_params_.C_rr = rp["C_rr"].as<double>();
+    ramp_params_.phi_lim_deg = rp["phi_lim_deg"].as<double>();
+    ramp_params_.eps = rp["eps"].as<double>();
+    ramp_params_.delta_max = rp["delta_max"].as<double>();
+    ramp_params_.rho_f = rp["rho_f"].as<double>();
+    ramp_params_.rho_l = rp["rho_l"].as<double>();
+    const YAML::Node val = meta["validation"];
+    has_validation_ = val && val.IsMap();
+    if (has_validation_) {
+      q_max_ = val["q_max"].as<double>();
+      C_min_ = val["C_min"].as<double>();
+    }
+
+    std::string dir = yaml_path;
+    const auto slash = dir.find_last_of('/');
+    dir = (slash == std::string::npos) ? std::string(".") : dir.substr(0, slash);
+    const std::string bin_path = dir + "/" + meta["data_file"].as<std::string>();
+    std::ifstream f(bin_path, std::ios::binary | std::ios::ate);
+    if (!f) {
+      throw std::runtime_error("campo: nao consegui abrir " + bin_path);
+    }
+    const std::size_t n = static_cast<std::size_t>(width_) * height_ * kNumChannels;
+    if (static_cast<std::size_t>(f.tellg()) != n * sizeof(float)) {
+      throw std::runtime_error("campo: " + bin_path + " tem " + std::to_string(f.tellg()) +
+              " bytes; esperado " + std::to_string(n * sizeof(float)));
+    }
+    f.seekg(0);
+    data_.resize(n);
+    f.read(reinterpret_cast<char *>(data_.data()), static_cast<std::streamsize>(n * sizeof(float)));
+    if (!host_is_little_endian()) {
+      for (float & v : data_) {
+        v = byteswap(v);
+      }
+    }
+    yaml_path_ = yaml_path;
+  }
+
+  bool loaded() const {return !data_.empty();}
+  int width() const {return width_;}
+  int height() const {return height_;}
+  double resolution() const {return resolution_;}
+  double origin_x() const {return origin_x_;}
+  double origin_y() const {return origin_y_;}
+  double lam() const {return lam_;}
+  double w() const {return w_;}
+  const RampParams & ramp_params() const {return ramp_params_;}
+  bool has_validation() const {return has_validation_;}
+  double q_max() const {return q_max_;}
+  double C_min() const {return C_min_;}     // menor limite inferior do custo com c0 = 1
+  const std::string & path() const {return yaml_path_;}
+
+  bool in_bounds(int i, int j) const {return i >= 0 && j >= 0 && i < width_ && j < height_;}
+
+  // Celula (i, j) = (coluna, linha) que contem o ponto (x, y); pode estar fora da grade.
+  std::pair<int, int> world_to_cell(double x, double y) const
+  {
+    return {static_cast<int>(std::floor((x - origin_x_) / resolution_)),
+      static_cast<int>(std::floor((y - origin_y_) / resolution_))};
+  }
+
+  // Os 5 canais da celula (i, j); campo zero fora da grade.
+  FieldCell at(int i, int j) const
+  {
+    FieldCell c;
+    if (!in_bounds(i, j)) {
+      return c;
+    }
+    const float * p = data_.data() + (static_cast<std::size_t>(j) * width_ + i) * kNumChannels;
+    c.kappa_e_x = p[0];
+    c.kappa_e_y = p[1];
+    c.dh_dx = p[2];
+    c.dh_dy = p[3];
+    c.steep = p[4];
+    return c;
+  }
+
+  // Os 5 canais da celula que contem o ponto (x, y) do referencial do mapa.
+  FieldCell at_point(double x, double y) const
+  {
+    const auto ij = world_to_cell(x, y);
+    return at(ij.first, ij.second);
+  }
+
+  // Metrica combinada da celula que contem (x, y), com custo de base c0.
+  RandersMetric metric_at(double c0, double x, double y) const
+  {
+    const FieldCell c = at_point(x, y);
+    return combined_metric(c0, c.grad_h(), c.kappa_e(), lam_, ramp_params_);
+  }
+
+private:
+  static bool host_is_little_endian()
+  {
+    const std::uint16_t one = 1;
+    std::uint8_t b;
+    std::memcpy(&b, &one, 1);
+    return b == 1;
+  }
+  static float byteswap(float v)
+  {
+    std::uint32_t u;
+    std::memcpy(&u, &v, 4);
+    u = (u >> 24) | ((u >> 8) & 0xff00u) | ((u << 8) & 0xff0000u) | (u << 24);
+    std::memcpy(&v, &u, 4);
+    return v;
+  }
+
+  int width_{0};
+  int height_{0};
+  double resolution_{0.0};
+  double origin_x_{0.0};
+  double origin_y_{0.0};
+  double lam_{1.0};
+  double w_{0.0};
+  RampParams ramp_params_;
+  bool has_validation_{false};
+  double q_max_{0.0};
+  double C_min_{0.0};
+  std::vector<float> data_;
+  std::string yaml_path_;
+};
+
+// Custo de ir de (x0, y0) a (x1, y1): comprimento * C(ponto medio, direcao do trecho)
+// (custo discreto, Secao 4.1). c0 e o custo de base da celula do ponto medio (do costmap).
+// Fora da grade o campo e zero (so a resistencia ao rolamento: c_b = c0 + eps * C_rr).
+// Celulas steep nao sao tratadas aqui: devem ser obstaculo no costmap.
+inline double edge_cost(
+  const DirectionalField & field, double c0, double x0, double y0, double x1, double y1)
+{
+  const double dx = x1 - x0, dy = y1 - y0;
+  const double length = std::hypot(dx, dy);
+  if (length <= 0.0) {
+    return 0.0;
+  }
+  const RandersMetric m = field.metric_at(c0, 0.5 * (x0 + x1), 0.5 * (y0 + y1));
+  return length * randers_cost(m, Vec2{dx / length, dy / length});
+}
+
+}  // namespace directional_cost_cpp
+
+#endif  // DIRECTIONAL_COST_CPP__FIELD_HPP_
