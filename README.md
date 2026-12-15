@@ -8,7 +8,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 
 | Pacote | Descrição |
 |---|---|
-| `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
+| `nav2_smac_planner` | Cópia do planejador Smac do Nav2 com o custo direcional no SmacPlanner2D (I6.2), desligado por padrão; ver "Custo direcional no Smac 2D". |
 | `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), e campo completo com validação da métrica e gravação e leitura do arquivo do campo (Seção 4.6), em Python puro com numpy; importável sem o ROS. |
 | `directional_cost_cpp` | Biblioteca C++17 só de cabeçalhos, equivalente ao núcleo em Python: leitura do arquivo do campo (`field.hpp`, cinco canais por célula ou por ponto, campo zero fora da grade), métrica combinada, custo de Randers, q e limite inferior (`metric.hpp`), e `edge_cost`, o custo de um trecho avaliado na célula de destino, a mesma de onde o Smac lê o costmap (Seção 4.1). Usa só yaml-cpp, sem ROS, e não aloca memória nas funções de custo. |
 | `directional_cost_ros` | Nós ROS 2 do custo direcional. Por enquanto, o `field_visualizer`, que lê o arquivo do campo e publica as setas κ·e e ∇h (`/directional_field/arrows`) e o q com c0 = 1 (`/directional_field/q`) para o RViz. |
@@ -329,6 +329,57 @@ O teste `test_smac2d_reference` (`colcon test --packages-select
 directional_cost_experiments`) refaz os 212 planos e exige igualdade bit a bit com a
 referência. Depois da modificação do Smac, com o custo direcional desligado, ele é o
 teste de comportamento idêntico ao original.
+
+## Custo direcional no Smac 2D
+
+Desde o I6.2, o `SmacPlanner2D` deste workspace tem dois parâmetros novos, no bloco do
+planejador (por exemplo `GridBased`):
+
+```yaml
+      directional_cost:
+        enabled: false        # padrao: o Smac executa o codigo original
+        field_file: ""        # .yaml do campo (generate_field.py), mesma grade do mapa
+```
+
+Com `enabled: true`:
+
+- **Carga.** O `configure` carrega o campo com o `directional_cost_cpp` e lê o `C_min`
+  do bloco `validation` do `.yaml`. Ele falha, com a mensagem no log (`FATAL`), quando:
+  - o arquivo não carrega;
+  - falta o `C_min`, ou ele está fora de (0, 1];
+  - a grade não é a do costmap: tamanho, origem, ou resolução comparada em float32,
+    como o `Costmap2D` a guarda (P13);
+  - `downsample_costmap` está ligado.
+- **Custo do passo.** `Node2D::getTraversalCost` devolve L·C(u), com:
+  - L = 1 ou √2, como no original;
+  - u, a direção do passo;
+  - C, a métrica do campo na célula de destino, com custo de base
+    c0 = 1 + w·m/252 (w = `cost_travel_multiplier`, m = custo do costmap no destino).
+
+  O campo é indexado pelo mesmo índice de célula (mx, my) do Smac.
+- **Heurística.** A heurística do `AStarAlgorithm<Node2D>` vira C_min·distância. A
+  tolerância do objetivo continua medida na distância pura.
+
+Com o campo desligado, o ponteiro do campo é nulo e as duas funções executam o código
+original. As outras mudanças no Smac:
+
+- `include/nav2_smac_planner/directional_cost.hpp` (novo);
+- `node_2d.{hpp,cpp}`;
+- `a_star.cpp`, com a especialização da heurística;
+- `smac_planner_2d.{hpp,cpp}`;
+- `CMakeLists.txt` e `package.xml`, com a dependência de `directional_cost_cpp`.
+
+A ferramenta `smac2d_offline` lê os mesmos parâmetros. `--directional-field <campo.yaml>`
+liga o custo com esse campo, e `--no-directional` o desliga, por cima do arquivo de
+parâmetros.
+
+Testes (`colcon test --packages-select directional_cost_experiments`):
+
+| Teste | O que confere |
+|---|---|
+| `test_smac2d_reference` (a) | Com o custo desligado, os 212 planos do I6.1 saem idênticos bit a bit. |
+| `test_smac2d_reference` (b) | Ligado com o campo nulo `experiments/data/field_empty` (regras `rules_empty.yaml`: κ = 0, ∇h = 0, C_min = 1), os 212 planos têm os mesmos caminhos, os mesmos nós expandidos e o custo final a 1e-9. |
+| `test_smac2d_plugin` | Pelo plugin, com os parâmetros no nó: a grade errada falha no `configure`, o campo nulo dá o mesmo plano que o desligado, e o `cleanup` desliga o custo. |
 
 ## Capturas para o texto
 

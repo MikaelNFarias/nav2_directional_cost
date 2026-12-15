@@ -15,8 +15,16 @@
 
 #include "nav2_smac_planner/node_2d.hpp"
 
+#include <cmath>
+#include <cstdio>
 #include <vector>
 #include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+#include "directional_cost_cpp/field.hpp"
+#include "nav2_smac_planner/directional_cost.hpp"
 
 namespace nav2_smac_planner
 {
@@ -24,6 +32,8 @@ namespace nav2_smac_planner
 // defining static member for all instance to share
 std::vector<int> Node2D::_neighbors_grid_offsets;
 float Node2D::cost_travel_multiplier = 2.0;
+const directional_cost_cpp::DirectionalField * Node2D::directional_field = nullptr;
+float Node2D::heuristic_scale = 1.0f;
 
 Node2D::Node2D(const unsigned int index)
 : parent(nullptr),
@@ -63,6 +73,11 @@ bool Node2D::isNodeValid(
 
 float Node2D::getTraversalCost(const NodePtr & child)
 {
+  // Custo direcional (TCC): com o campo desligado (nullptr), segue o codigo original.
+  if (directional_field != nullptr) {
+    return getDirectionalTraversalCost(child);
+  }
+
   float normalized_cost = child->getCost() / 252.0;
   const Coordinates A = getCoords(child->getIndex());
   const Coordinates B = getCoords(this->getIndex());
@@ -77,6 +92,95 @@ float Node2D::getTraversalCost(const NodePtr & child)
 
   // Length = 1.0
   return 1.0 + cost_travel_multiplier * normalized_cost;
+}
+
+float Node2D::getDirectionalTraversalCost(const NodePtr & child)
+{
+  // Mesmas contas do codigo original para L e para c0 = 1 + w * m / 252; o fator c0 do
+  // original vira C(u), a metrica do campo na celula de destino com custo de base c0.
+  // Com campo nulo, C = c0 e o custo e o do original.
+  const float normalized_cost = child->getCost() / 252.0;
+  const Coordinates A = getCoords(child->getIndex());
+  const Coordinates B = getCoords(this->getIndex());
+  const float dx = A.x - B.x;
+  const float dy = A.y - B.y;
+  static const float sqrt_2 = sqrt(2);
+  const bool diagonal = (dx * dx + dy * dy) > 1.05;
+  const double L = diagonal ? static_cast<double>(sqrt_2) : 1.0;
+
+  const double c0 = 1.0 + cost_travel_multiplier * normalized_cost;
+  const double len = std::hypot(static_cast<double>(dx), static_cast<double>(dy));
+  const directional_cost_cpp::Vec2 u{dx / len, dy / len};
+  // Campo indexado pelo mesmo indice de celula (mx, my) do Smac.
+  const double C = directional_cost_cpp::cost_at_cell(
+    *directional_field, c0, static_cast<int>(A.x), static_cast<int>(A.y), u);
+  return static_cast<float>(L * C);
+}
+
+std::shared_ptr<const directional_cost_cpp::DirectionalField> loadDirectionalField(
+  const std::string & field_file, const nav2_costmap_2d::Costmap2D & costmap)
+{
+  if (field_file.empty()) {
+    throw std::runtime_error(
+            "directional_cost.enabled = true, mas directional_cost.field_file esta vazio");
+  }
+  auto field = std::make_shared<directional_cost_cpp::DirectionalField>();
+  try {
+    field->load(field_file);
+  } catch (const std::exception & e) {
+    throw std::runtime_error(
+            std::string("directional_cost: nao foi possivel carregar o campo: ") + e.what());
+  }
+  if (!field->has_validation()) {
+    throw std::runtime_error(
+            "directional_cost: " + field_file + " nao tem o bloco validation (C_min); "
+            "gere o campo com generate_field.py");
+  }
+  if (!(field->C_min() > 0.0 && field->C_min() <= 1.0)) {
+    throw std::runtime_error(
+            "directional_cost: C_min = " + std::to_string(field->C_min()) + " em " + field_file +
+            "; deve estar em (0, 1] (fora do campo C = c0 >= 1)");
+  }
+  // Mesma grade do costmap: o campo e indexado pelo indice de celula do Smac. A resolucao
+  // do Costmap2D vem do mapa em float32 (0.05 -> 0.05000000074505806, ver P13); compara-se
+  // a resolucao do campo arredondada para float32.
+  const unsigned int nx = costmap.getSizeInCellsX(), ny = costmap.getSizeInCellsY();
+  const double res = costmap.getResolution();
+  const double ox = costmap.getOriginX(), oy = costmap.getOriginY();
+  const bool same_size = field->width() == static_cast<int>(nx) &&
+    field->height() == static_cast<int>(ny);
+  const bool same_res = static_cast<float>(field->resolution()) == static_cast<float>(res);
+  const double tol = 1e-6 * res;
+  const bool same_origin = std::abs(field->origin_x() - ox) <= tol &&
+    std::abs(field->origin_y() - oy) <= tol;
+  if (!(same_size && same_res && same_origin)) {
+    char msg[640];
+    std::snprintf(
+      msg, sizeof(msg),
+      "directional_cost: a grade do campo %s nao e a do costmap: campo %d x %d celulas, "
+      "resolucao %.17g, origem (%.9g, %.9g); costmap %u x %u celulas, resolucao %.17g, "
+      "origem (%.9g, %.9g). Gere o campo sobre o mesmo mapa (e sem downsampling).",
+      field_file.c_str(), field->width(), field->height(), field->resolution(),
+      field->origin_x(), field->origin_y(), nx, ny, res, ox, oy);
+    throw std::runtime_error(msg);
+  }
+  return field;
+}
+
+float directionalHeuristicScale(const directional_cost_cpp::DirectionalField & field)
+{
+  // C_min em float, sem passar de C_min (a heuristica continua admissivel).
+  float s = static_cast<float>(field.C_min());
+  if (static_cast<double>(s) > field.C_min()) {
+    s = std::nextafter(s, 0.0f);
+  }
+  return s;
+}
+
+void setDirectionalCost(const directional_cost_cpp::DirectionalField * field, float heuristic_scale)
+{
+  Node2D::directional_field = field;
+  Node2D::heuristic_scale = field != nullptr ? heuristic_scale : 1.0f;
 }
 
 float Node2D::getHeuristicCost(

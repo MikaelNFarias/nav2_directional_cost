@@ -18,6 +18,7 @@ using directional_cost_cpp::Vec2;
 using directional_cost_cpp::asymmetry_ratio;
 using directional_cost_cpp::combined_metric;
 using directional_cost_cpp::cost_lower_bound;
+using directional_cost_cpp::cost_at_cell;
 using directional_cost_cpp::edge_cost;
 using directional_cost_cpp::randers_cost;
 
@@ -214,6 +215,30 @@ TEST(EdgeCost, IgualAoCustoNaCelulaDeDestino)
   const RandersMetric mb = combined_metric(1.0, cb.grad_h(), cb.kappa_e(), f.lam(), f.ramp_params());
   EXPECT_NEAR(edge_cost(f, 1.0, ax, ay, bx, by), 0.05 * randers_cost(mb, Vec2{1, 0}), 1e-14);
   EXPECT_NEAR(edge_cost(f, 1.0, bx, by, ax, ay), 0.05 * randers_cost(ma, Vec2{-1, 0}), 1e-14);
+}
+
+TEST(EdgeCost, CustoPorCelulaIgualAoEdgeCostNoCentro)
+{
+  // cost_at_cell (indexado por (i, j), como no Smac) = edge_cost / comprimento num passo
+  // entre centros de celulas vizinhas; fora da grade, C = c0.
+  const DirectionalField f(FIELD_WAREHOUSE_YAML);
+  const double r = 0.05;
+  for (int i = 130; i < 140; ++i) {
+    for (int j = 130; j < 140; ++j) {
+      for (int di = -1; di <= 1; ++di) {
+        for (int dj = -1; dj <= 1; ++dj) {
+          if (di == 0 && dj == 0) {continue;}
+          const double L = std::hypot(di, dj);
+          const Vec2 u{di / L, dj / L};
+          const double x1 = (i + 0.5) * r, y1 = (j + 0.5) * r;
+          EXPECT_NEAR(cost_at_cell(f, 1.2, i, j, u) * L * r,
+            edge_cost(f, 1.2, x1 - di * r, y1 - dj * r, x1, y1), 1e-14);
+        }
+      }
+    }
+  }
+  EXPECT_EQ(cost_at_cell(f, 1.7, -1, 3, Vec2{1, 0}), 1.7);
+  EXPECT_EQ(cost_at_cell(f, 1.7, 300, 3, Vec2{0, -1}), 1.7);
 }
 
 TEST(Field, AnelDeCirculacao)

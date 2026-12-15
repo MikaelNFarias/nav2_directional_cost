@@ -307,6 +307,9 @@ planner_server:
       max_planning_time: 2.0
       cost_travel_multiplier: 2.0       # explicito: peso do custo do costmap no A* (custo de travessia)
       use_final_approach_orientation: false
+      directional_cost:                 # custo direcional (TCC, I6.2); desligado = Smac original
+        enabled: false
+        field_file: ""                  # caminho do .yaml do campo (generate_field.py), mesma grade do mapa
       smoother:
         max_iterations: 1000
         w_smooth: 0.3

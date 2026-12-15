@@ -29,6 +29,12 @@
 #include "nav2_smac_planner/collision_checker.hpp"
 #include "nav2_smac_planner/node_hybrid.hpp"
 
+// Custo direcional (TCC): o campo vem de directional_cost_cpp (field.hpp).
+namespace directional_cost_cpp
+{
+class DirectionalField;
+}  // namespace directional_cost_cpp
+
 namespace nav2_smac_planner
 {
 
@@ -270,8 +276,21 @@ public:
   Node2D * parent;
   static float cost_travel_multiplier;
   static std::vector<int> _neighbors_grid_offsets;
+  // Custo direcional (TCC). nullptr = desligado: getTraversalCost e a heuristica do
+  // AStarAlgorithm<Node2D> executam o codigo original. Preenchidos pelo SmacPlanner2D a
+  // cada busca (createPlan); o campo tem a mesma grade do costmap.
+  static const directional_cost_cpp::DirectionalField * directional_field;
+  // Fator da heuristica com o campo ligado: C_min do campo (ver directional_cost.hpp).
+  static float heuristic_scale;
 
 private:
+  /**
+   * @brief Custo de travessia com o campo direcional ligado: L * C(u), com C avaliado na
+   * celula de destino (indice (mx, my) do Smac), u a direcao do passo e custo de base
+   * c0 = 1 + w * m / 252 (w = cost_travel_multiplier, m = custo do costmap no destino)
+   */
+  float getDirectionalTraversalCost(const NodePtr & child);
+
   float _cell_cost;
   float _accumulated_cost;
   unsigned int _index;

@@ -397,3 +397,21 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   S3 → S1 são idênticos aos do I9c.
 - **Situação:** registrado. Ao comparar caminhos com as coordenadas das estações,
   usar as células acima.
+
+## P14. Custo lido do CSV de referência parecia diferir em ~5e-7
+
+- **Data:** 2026-12-15 (I6.2)
+- **O que aconteceu:** na primeira execução do teste (b), o custo final de quase todos
+  os planos aparecia diferente da referência do I6.1 em até 5e-7, acima da tolerância
+  de 1e-9. Isso acontecia até no caso desligado, que é idêntico bit a bit, e com o mesmo
+  texto impresso dos dois lados (por exemplo 138.769562 x 138.769562).
+- **Causa:** erro no teste, não no Smac. O custo do Smac é float, e o
+  `summary.csv` o guarda com `%.9g`, que basta para voltar ao float exato. O teste lia o
+  texto como double (`stod`), e esse double fica a até meio dígito da 9ª casa do float
+  (~5e-7 em custos de centenas).
+- **O que foi feito:** o teste converte o texto da referência com `stof`, voltando ao
+  float exato, antes de comparar com tolerância. A comparação bit a bit do texto
+  (`%.9g`) continua no teste.
+- **Verificação:** com a correção, a maior diferença é 0 nos 212 planos, nos casos (a) e
+  (b). Antes dela, os planos que falhavam já tinham o mesmo texto `%.9g` nos dois lados.
+- **Situação:** resolvido. Ao comparar custos dos CSVs, ler a coluna como float32.

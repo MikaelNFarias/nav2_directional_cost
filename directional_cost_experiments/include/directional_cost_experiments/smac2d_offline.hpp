@@ -12,6 +12,8 @@
 //   parametros vem do YAML, com os mesmos padroes de configure;
 // - o mutex do costmap nao e travado (o costmap e congelado);
 // - nao publica unsmoothed_plan.
+// O custo direcional (I6.2) usa os mesmos parametros e as mesmas funcoes do plugin
+// (directional_cost.enabled e .field_file; loadDirectionalField e setDirectionalCost).
 #ifndef DIRECTIONAL_COST_EXPERIMENTS__SMAC2D_OFFLINE_HPP_
 #define DIRECTIONAL_COST_EXPERIMENTS__SMAC2D_OFFLINE_HPP_
 
@@ -31,6 +33,7 @@
 #include "nav2_costmap_2d/costmap_2d.hpp"
 #include "nav2_smac_planner/a_star.hpp"
 #include "nav2_smac_planner/collision_checker.hpp"
+#include "nav2_smac_planner/directional_cost.hpp"
 #include "nav2_smac_planner/node_2d.hpp"
 #include "nav2_smac_planner/smoother.hpp"
 #include "nav2_smac_planner/types.hpp"
@@ -91,6 +94,9 @@ struct Smac2DParams
   double smoother_w_data{0.2};
   double smoother_w_smooth{0.3};
   bool smoother_do_refinement{true};
+  // Custo direcional (I6.2): directional_cost.enabled e directional_cost.field_file
+  bool directional_cost_enabled{false};
+  std::string directional_field_file;
 
   // Le planner_server.ros__parameters.<planner_id> de um arquivo de parametros do Nav2.
   static Smac2DParams from_nav2_yaml(const std::string & path, const std::string & planner_id)
@@ -114,6 +120,10 @@ struct Smac2DParams
     get("max_on_approach_iterations", p.max_on_approach_iterations);
     get("use_final_approach_orientation", p.use_final_approach_orientation);
     get("max_planning_time", p.max_planning_time);
+    if (const YAML::Node d = n["directional_cost"]) {
+      if (d["enabled"]) {p.directional_cost_enabled = d["enabled"].as<bool>();}
+      if (d["field_file"]) {p.directional_field_file = d["field_file"].as<std::string>();}
+    }
     if (const YAML::Node s = n["smoother"]) {
       if (s["tolerance"]) {p.smoother_tolerance = s["tolerance"].as<double>();}
       if (s["max_iterations"]) {p.smoother_max_iterations = s["max_iterations"].as<int>();}
@@ -195,7 +205,17 @@ public:
     sp.holonomic_ = true;
     smoother_ = std::make_unique<nav2_smac_planner::Smoother>(sp);
     smoother_->initialize(1e-50);
+    if (p_.directional_cost_enabled) {                                            // I6.2
+      if (p_.downsample_costmap && p_.downsampling_factor > 1) {
+        throw std::runtime_error("directional_cost: o campo tem a grade do costmap; nao use downsample_costmap");
+      }
+      directional_field_ = nav2_smac_planner::loadDirectionalField(p_.directional_field_file, *costmap_);
+      heuristic_scale_ = nav2_smac_planner::directionalHeuristicScale(*directional_field_);
+    }
   }
+
+  bool directional() const {return directional_field_ != nullptr;}
+  float heuristic_scale() const {return heuristic_scale_;}
 
   const Smac2DParams & params() const {return p_;}
 
@@ -208,6 +228,7 @@ public:
     const clock::time_point a = clock::now();                                     // :198
     nav2_costmap_2d::Costmap2D * costmap = costmap_;                               // :203
     a_star_->setCollisionChecker(&collision_checker_);                            // :210
+    nav2_smac_planner::setDirectionalCost(directional_field_.get(), heuristic_scale_);
 
     unsigned int mx_start, my_start, mx_goal, my_goal;                            // :213-219
     costmap->worldToMap(sx, sy, mx_start, my_start);
@@ -287,8 +308,10 @@ public:
   // Custo do caminho pela funcao do proprio Smac: soma, na ordem da busca, de
   // Node2D::getTraversalCost(pai -> filho), com o custo da celula do filho lido do costmap
   // (como Node2D::isNodeValid). Igual ao g do no final quando o objetivo e alcancado.
+  // Usa o custo direcional se este planejador o tiver ligado.
   float path_cost(const std::vector<Cell> & cells) const
   {
+    nav2_smac_planner::setDirectionalCost(directional_field_.get(), heuristic_scale_);
     if (cells.empty()) {
       return std::numeric_limits<float>::quiet_NaN();
     }
@@ -310,6 +333,8 @@ private:
   nav2_smac_planner::GridCollisionChecker collision_checker_;
   std::unique_ptr<nav2_smac_planner::AStarAlgorithm<Node2D>> a_star_;
   std::unique_ptr<nav2_smac_planner::Smoother> smoother_;
+  std::shared_ptr<const directional_cost_cpp::DirectionalField> directional_field_;
+  float heuristic_scale_{1.0f};
   int max_iterations_{0};
   int max_on_approach_iterations_{0};
 };

@@ -388,6 +388,27 @@ float AStarAlgorithm<NodeT>::getHeuristicCost(const NodePtr & node)
   return heuristic;
 }
 
+// Custo direcional (TCC): no 2D, com o campo ligado, a heuristica devolvida e
+// C_min * distancia (admissivel: todo passo custa >= C_min * L). A tolerancia do objetivo
+// continua medida na distancia pura (_best_heuristic_node). Desligado, igual ao generico.
+template<>
+float AStarAlgorithm<Node2D>::getHeuristicCost(const NodePtr & node)
+{
+  const Coordinates node_coords =
+    Node2D::getCoords(node->getIndex(), getSizeX(), getSizeDim3());
+  float heuristic = Node2D::getHeuristicCost(
+    node_coords, _goal_coordinates, _costmap);
+
+  if (heuristic < _best_heuristic_node.first) {
+    _best_heuristic_node = {heuristic, node->getIndex()};
+  }
+
+  if (Node2D::directional_field == nullptr) {
+    return heuristic;
+  }
+  return heuristic * Node2D::heuristic_scale;
+}
+
 template<typename NodeT>
 void AStarAlgorithm<NodeT>::clearQueue()
 {

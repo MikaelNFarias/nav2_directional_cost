@@ -37,8 +37,8 @@ install(DIRECTORY include/ DESTINATION include)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  # Reproduz os planos de referencia do Smac original gravados no repositorio: caminho
-  # (celula a celula), custo e nos expandidos identicos, e plano suavizado identico.
+  # Planos de referencia do Smac original (I6.1): (a) custo direcional desligado, identico
+  # bit a bit; (b) ligado com campo nulo, mesmos caminhos, nos e custo final (I6.2).
   ament_add_gtest(test_smac2d_reference test/test_smac2d_reference.cpp TIMEOUT 300)
   target_include_directories(test_smac2d_reference PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include ${nav2_smac_planner_INCLUDE_DIRS})
@@ -46,6 +46,12 @@ if(BUILD_TESTING)
   ament_target_dependencies(test_smac2d_reference ${deps})
   target_compile_definitions(test_smac2d_reference PRIVATE
     REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+  # Plugin SmacPlanner2D com o custo direcional pelos parametros do no (I6.2).
+  ament_add_gtest(test_smac2d_plugin test/test_smac2d_plugin.cpp TIMEOUT 120)
+  target_include_directories(test_smac2d_plugin PRIVATE ${nav2_smac_planner_INCLUDE_DIRS})
+  target_link_libraries(test_smac2d_plugin ${SMAC_2D_LIBRARY})
+  ament_target_dependencies(test_smac2d_plugin ${deps})
+  target_compile_definitions(test_smac2d_plugin PRIVATE REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
 endif()
 
 ament_package()

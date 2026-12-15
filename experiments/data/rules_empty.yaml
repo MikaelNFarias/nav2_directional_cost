@@ -1,0 +1,29 @@
+# Regras SEM nenhum corredor e sem nenhuma rampa (I6.2): campo nulo, kappa = 0 e
+# grad h = 0 em todas as celulas, logo C = c0 em qualquer direcao e C_min = 1.
+# Usado para comparar o Smac com o custo direcional ligado ao Smac original.
+# Mesmos pesos e parametros de rules_warehouse.yaml (nao influem num campo nulo).
+#
+# Gerar o campo (da raiz do repositorio):
+#   python3 directional_cost_bringup/scripts/generate_field.py \
+#     --rules experiments/data/rules_empty.yaml --out experiments/data/field_empty.yaml
+
+version: 1
+spec: ../../directional_cost_bringup/config/warehouse_spec.yaml
+
+weights:
+  w: 2.0
+  lam: 2.0
+
+ramp_params:
+  phi_lim_deg: 15.0
+  eps: 4.0
+  delta_max: 8.0
+  rho_f: 10.0
+  rho_l: 20.0
+
+transitions:
+  beta: 0.3
+  beta_c: 0.3
+
+corridors: []
+ramps: []

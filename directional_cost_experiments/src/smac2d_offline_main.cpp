@@ -10,6 +10,9 @@
 //   summary.csv  : um plano por linha (celulas, comprimento, custo, nos expandidos, tempo)
 //   paths.csv    : caminho da busca, celula a celula (pair,k,i,j)
 //   smoothed.csv : plano final depois do suavizador (pair,k,x,y), como o Nav2 devolve
+// Custo direcional (I6.2): directional_cost.enabled e .field_file vem do arquivo de
+// parametros; --directional-field <yaml> liga o custo com esse campo e --no-directional o
+// desliga, por cima do arquivo.
 #include <sys/stat.h>
 
 #include <cerrno>
@@ -98,7 +101,7 @@ std::string fmt(const char * f, double v)
 int usage()
 {
   std::cerr << "uso: smac2d_offline --costmap <yaml> --params <nav2_params.yaml> --pairs <csv> --out <dir>"
-    " [--planner-id GridBased] [--repeat N]\n";
+    " [--planner-id GridBased] [--directional-field <campo.yaml> | --no-directional]\n";
   return 2;
 }
 
@@ -106,9 +109,14 @@ int usage()
 
 int main(int argc, char ** argv)
 {
-  std::string costmap_yaml, params_yaml, pairs_csv, out_dir, planner_id = "GridBased";
+  std::string costmap_yaml, params_yaml, pairs_csv, out_dir, planner_id = "GridBased", field_override;
+  bool no_directional = false;
   for (int k = 1; k < argc; ++k) {
     const std::string a = argv[k];
+    if (a == "--no-directional") {
+      no_directional = true;
+      continue;
+    }
     if (k + 1 >= argc) {
       return usage();
     }
@@ -120,6 +128,8 @@ int main(int argc, char ** argv)
       pairs_csv = argv[++k];
     } else if (a == "--out") {
       out_dir = argv[++k];
+    } else if (a == "--directional-field") {
+      field_override = argv[++k];
     } else if (a == "--planner-id") {
       planner_id = argv[++k];
     } else {
@@ -132,7 +142,14 @@ int main(int argc, char ** argv)
 
   try {
     auto costmap = dce::load_costmap(costmap_yaml);
-    const auto params = dce::Smac2DParams::from_nav2_yaml(params_yaml, planner_id);
+    auto params = dce::Smac2DParams::from_nav2_yaml(params_yaml, planner_id);
+    if (!field_override.empty()) {
+      params.directional_cost_enabled = true;
+      params.directional_field_file = field_override;
+    }
+    if (no_directional) {
+      params.directional_cost_enabled = false;
+    }
     const auto pairs = read_pairs(pairs_csv);
     dce::Smac2DOffline planner(costmap.get(), params);
     mkdirs(out_dir);
@@ -140,7 +157,9 @@ int main(int argc, char ** argv)
     std::ofstream sum(out_dir + "/summary.csv"), paths(out_dir + "/paths.csv"),
     smooth(out_dir + "/smoothed.csv");
     const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline (I6.1): costmap " +
-      costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv + "\n";
+      costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv +
+      ", custo direcional " + (planner.directional() ? "LIGADO (" + params.directional_field_file + ")" :
+      std::string("desligado")) + "\n";
     sum << hdr << "# custos em unidades do Smac (celulas); goal_cost = g do no final no A*;"
       " path_cost = soma de Node2D::getTraversalCost; tempos variam de uma execucao para outra\n"
       << "pair,ok,error,start_i,start_j,goal_i,goal_j,n_cells,length_raw_m,length_smoothed_m,"

@@ -160,7 +160,25 @@ ignorado.
 
 ---
 
-## 4. Proposta (não implementada)
+## 4. Proposta (implementada no I6.2)
+
+> **Implementada no I6.2**, com estas diferenças em relação ao texto abaixo, que é o da
+> análise original:
+> - **Fórmula ligada:** é L·C(u; c0), com c0 = 1 + w·m/252 como custo de base da métrica
+>   (decisão do I6.2). Não é L·(C(u) + w·m/252): o termo do costmap entra em c0, e por
+>   isso o corredor e a rampa também multiplicam a parte do costmap.
+> - **Indexação:** o campo é consultado pelo índice de célula (mx, my) do Smac
+>   (`directional_cost_cpp::cost_at_cell`), e não por coordenadas do mundo. Não há os
+>   estáticos de origem e resolução; em troca, o `configure` exige que a grade do campo
+>   seja a do costmap e recusa `downsample_costmap`.
+> - **Heurística:** o fator é o `C_min` do `.yaml` do campo, em float arredondado para
+>   baixo, e o `configure` exige C_min em (0, 1].
+> - **Carga e ligação:** ficam em `nav2_smac_planner/directional_cost.hpp`
+>   (`loadDirectionalField`, `directionalHeuristicScale`, `setDirectionalCost`), que o
+>   plugin e a ferramenta `smac2d_offline` usam igualmente.
+> - **Testes da seção 4.3:** os planos de referência foram gravados no I6.1. Com o
+>   custo desligado, os 212 planos saem idênticos bit a bit. Com o campo nulo ligado,
+>   também saem idênticos bit a bit, incluindo custo e suavização.
 
 ### 4.1 Custo direcional
 

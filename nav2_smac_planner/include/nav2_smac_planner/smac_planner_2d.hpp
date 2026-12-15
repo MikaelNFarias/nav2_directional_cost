@@ -24,6 +24,7 @@
 #include "nav2_smac_planner/smoother.hpp"
 #include "nav2_smac_planner/utils.hpp"
 #include "nav2_smac_planner/costmap_downsampler.hpp"
+#include "nav2_smac_planner/directional_cost.hpp"
 #include "nav_msgs/msg/occupancy_grid.hpp"
 #include "nav2_core/global_planner.hpp"
 #include "nav_msgs/msg/path.hpp"
@@ -109,6 +110,12 @@ protected:
   bool _downsample_costmap;
   rclcpp_lifecycle::LifecyclePublisher<nav_msgs::msg::Path>::SharedPtr _raw_plan_publisher;
   double _max_planning_time;
+  // Custo direcional (TCC): parametros directional_cost.enabled (padrao false) e
+  // directional_cost.field_file. nullptr = desligado.
+  bool _directional_cost_enabled{false};
+  std::string _directional_field_file;
+  std::shared_ptr<const directional_cost_cpp::DirectionalField> _directional_field;
+  float _directional_heuristic_scale{1.0f};
   bool _allow_unknown;
   int _max_iterations;
   int _max_on_approach_iterations;

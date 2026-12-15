@@ -1,10 +1,13 @@
-// Reproduz os planos de referencia do Smac original (experiments/reference/smac2d_original)
-// com a biblioteca do Smac 2D do workspace: caminho celula a celula, custo (g do no final e
-// soma de getTraversalCost), nos expandidos e plano suavizado identicos (bit a bit).
-// Hoje confere que a ferramenta e deterministica; depois da modificacao do Smac, com o
-// custo direcional desligado, e o teste de "comportamento identico ao original".
+// Compara a biblioteca do Smac 2D do workspace com os planos de referencia do Smac
+// original (experiments/reference/smac2d_original, gravados no I6.1, antes da modificacao):
+// (a) custo direcional desligado (padrao): caminho celula a celula, custo (g do no final e
+//     soma de getTraversalCost), nos expandidos e plano suavizado identicos, bit a bit;
+// (b) custo direcional ligado com um campo nulo (experiments/data/field_empty: kappa = 0,
+//     grad h = 0, C_min = 1): mesmos caminhos e nos expandidos, custo final a 1e-9.
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -64,13 +67,30 @@ std::string f17(double v)
   return b;
 }
 
-void check_set(const std::string & set)
+dce::Smac2DParams planning_params(bool empty_field)
+{
+  auto params = dce::Smac2DParams::from_nav2_yaml(
+    kRepo + "/directional_cost_bringup/config/nav2_params_burger_planning.yaml", "GridBased");
+  if (empty_field) {
+    params.directional_cost_enabled = true;
+    params.directional_field_file = kRepo + "/experiments/data/field_empty.yaml";
+  }
+  return params;
+}
+
+// empty_field = false: teste (a), exige igualdade bit a bit.
+// empty_field = true: teste (b), caminho e nos identicos e custo final a 1e-9.
+void check_set(const std::string & set, bool empty_field)
 {
   const std::string ref = kRepo + "/experiments/reference/smac2d_original/" + set;
   auto costmap = dce::load_costmap(kRepo + "/experiments/data/costmap_global_planning.yaml");
-  const auto params = dce::Smac2DParams::from_nav2_yaml(
-    kRepo + "/directional_cost_bringup/config/nav2_params_burger_planning.yaml", "GridBased");
+  const auto params = planning_params(empty_field);
+  ASSERT_EQ(params.directional_cost_enabled, empty_field);
   dce::Smac2DOffline planner(costmap.get(), params);
+  ASSERT_EQ(planner.directional(), empty_field);
+  if (empty_field) {
+    ASSERT_EQ(planner.heuristic_scale(), 1.0f);
+  }
 
   std::map<std::string, std::vector<std::string>> summary;
   for (const auto & r : read_csv(ref + "/summary.csv")) {
@@ -87,39 +107,86 @@ void check_set(const std::string & set)
 
   const auto pairs = read_csv(kRepo + "/experiments/pairs/" + set + ".csv");
   ASSERT_EQ(pairs.size(), summary.size());
-  int n_same = 0;
+  int n_same = 0, n_cells = 0, n_iter = 0, n_smooth = 0, n_cost = 0, n_cost_bits = 0;
+  double max_cost_diff = 0.0;
+  double t_sum = 0.0;
   for (const auto & p : pairs) {
     const std::string & name = p[0];
     const auto & s = summary.at(name);
     const dce::PlanResult r = planner.plan(std::stod(p[1]), std::stod(p[2]), std::stod(p[3]), std::stod(p[4]));
     ASSERT_EQ(r.ok, s[1] == "1") << name;
-    EXPECT_EQ(r.iterations, std::stoi(s[12])) << name << ": nos expandidos";
-    EXPECT_EQ(f9(r.goal_cost), s[10]) << name << ": g do no final";
-    EXPECT_EQ(f9(r.path_cost), s[11]) << name << ": soma de getTraversalCost";
+    t_sum += r.total_ms;
+    const bool same_iter = r.iterations == std::stoi(s[12]);
+    EXPECT_TRUE(same_iter) << name << ": nos expandidos " << r.iterations << " x referencia " << s[12];
+    const bool cost_bits = f9(r.goal_cost) == s[10] && f9(r.path_cost) == s[11];
+    // O CSV guarda o custo (float) com %.9g, que volta ao float exato com stof; lido como
+    // double, o texto ficaria a ate ~5e-7 do float e a comparacao a 1e-9 nao faria sentido.
+    const double cost_diff = std::max(
+      std::abs(static_cast<double>(r.goal_cost) - static_cast<double>(std::stof(s[10]))),
+      std::abs(static_cast<double>(r.path_cost) - static_cast<double>(std::stof(s[11]))));
+    max_cost_diff = std::max(max_cost_diff, cost_diff);
+    if (empty_field) {
+      EXPECT_LE(cost_diff, 1e-9) << name << ": custo final " << f9(r.goal_cost) << " x referencia " << s[10];
+    } else {
+      EXPECT_EQ(f9(r.goal_cost), s[10]) << name << ": g do no final";
+      EXPECT_EQ(f9(r.path_cost), s[11]) << name << ": soma de getTraversalCost";
+    }
     const auto & c = cells[name];
-    ASSERT_EQ(r.cells.size(), c.size()) << name;
-    bool same = true;
-    for (std::size_t k = 0; k < c.size(); ++k) {
-      same = same && r.cells[k].i == c[k].first && r.cells[k].j == c[k].second;
+    bool same = r.cells.size() == c.size();
+    for (std::size_t k = 0; same && k < c.size(); ++k) {
+      same = r.cells[k].i == c[k].first && r.cells[k].j == c[k].second;
     }
-    EXPECT_TRUE(same) << name << ": caminho da busca";
+    EXPECT_TRUE(same) << name << ": caminho da busca (" << r.cells.size() << " x " << c.size() << " celulas)";
     const auto & sm = smoothed[name];
-    ASSERT_EQ(r.smoothed.size(), sm.size()) << name;
-    bool same_s = true;
-    for (std::size_t k = 0; k < sm.size(); ++k) {
-      same_s = same_s && f17(r.smoothed[k].first) == sm[k].first && f17(r.smoothed[k].second) == sm[k].second;
+    bool same_s = r.smoothed.size() == sm.size();
+    for (std::size_t k = 0; same_s && k < sm.size(); ++k) {
+      same_s = f17(r.smoothed[k].first) == sm[k].first && f17(r.smoothed[k].second) == sm[k].second;
     }
-    EXPECT_TRUE(same_s) << name << ": plano suavizado";
-    n_same += same && same_s;
+    if (!empty_field) {
+      EXPECT_TRUE(same_s) << name << ": plano suavizado";
+    }
+    n_cells += same;
+    n_iter += same_iter;
+    n_smooth += same_s;
+    n_cost += cost_diff <= 1e-9;
+    n_cost_bits += cost_bits;
+    n_same += same && same_s && same_iter && cost_bits;
   }
-  std::cout << "[ smac2d   ] " << set << ": " << n_same << " de " << pairs.size()
-            << " planos identicos a referencia do Smac original" << std::endl;
+  std::printf(
+    "[ smac2d   ] %s, custo direcional %s: %d planos; caminho igual %d, nos expandidos iguais %d, "
+    "custo a 1e-9 %d (bit a bit %d, maior diferenca %.3g), suavizado igual %d; tudo identico %d; "
+    "tempo medio %.3f ms\n",
+    set.c_str(), empty_field ? "LIGADO (campo nulo)" : "desligado", static_cast<int>(pairs.size()),
+    n_cells, n_iter, n_cost, n_cost_bits, max_cost_diff, n_smooth, n_same, t_sum / pairs.size());
 }
 
 }  // namespace
 
-TEST(Smac2DReference, ParesDasEstacoes) {check_set("stations");}
-TEST(Smac2DReference, ParesAleatorios200) {check_set("random_200");}
+// (a) custo direcional desligado: identico ao Smac original
+TEST(Smac2DReference, ParesDasEstacoes) {check_set("stations", false);}
+TEST(Smac2DReference, ParesAleatorios200) {check_set("random_200", false);}
+// (b) custo direcional ligado com campo nulo
+TEST(Smac2DCampoNulo, ParesDasEstacoes) {check_set("stations", true);}
+TEST(Smac2DCampoNulo, ParesAleatorios200) {check_set("random_200", true);}
+
+TEST(Smac2DCampoNulo, GradeDiferenteEhRecusada)
+{
+  // campo do armazem (300 x 160) sobre um costmap com outra grade: erro claro no configure
+  nav2_costmap_2d::Costmap2D other(200, 160, 0.05, 0.0, 0.0, 0);
+  auto params = planning_params(true);
+  try {
+    dce::Smac2DOffline planner(&other, params);
+    FAIL() << "a grade diferente deveria ser recusada";
+  } catch (const std::runtime_error & e) {
+    EXPECT_NE(std::string(e.what()).find("nao e a do costmap"), std::string::npos) << e.what();
+  }
+  // mesma grade, mas resolucao 0.05 em double (o Costmap2D do mapa usa a de float32):
+  // aceita, porque a comparacao e em float32 (P13)
+  nav2_costmap_2d::Costmap2D same(300, 160, 0.05, 0.0, 0.0, 0);
+  EXPECT_NO_THROW(dce::Smac2DOffline(&same, params));
+  nav2_costmap_2d::Costmap2D coarse(300, 160, 0.1, 0.0, 0.0, 0);
+  EXPECT_THROW(dce::Smac2DOffline(&coarse, params), std::runtime_error);
+}
 
 TEST(Smac2DReference, S1S3IgualAoNav2DoI9c)
 {

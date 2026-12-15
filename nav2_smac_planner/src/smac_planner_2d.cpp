@@ -91,6 +91,34 @@ void SmacPlanner2D::configure(
     node, name + ".max_planning_time", rclcpp::ParameterValue(2.0));
   node->get_parameter(name + ".max_planning_time", _max_planning_time);
 
+  // Custo direcional (TCC), desligado por padrao
+  nav2_util::declare_parameter_if_not_declared(
+    node, name + ".directional_cost.enabled", rclcpp::ParameterValue(false));
+  node->get_parameter(name + ".directional_cost.enabled", _directional_cost_enabled);
+  nav2_util::declare_parameter_if_not_declared(
+    node, name + ".directional_cost.field_file", rclcpp::ParameterValue(std::string("")));
+  node->get_parameter(name + ".directional_cost.field_file", _directional_field_file);
+  _directional_field.reset();
+  _directional_heuristic_scale = 1.0f;
+  if (_directional_cost_enabled) {
+    try {
+      if (_downsample_costmap && _downsampling_factor > 1) {
+        throw std::runtime_error(
+                "directional_cost: o campo tem a grade do costmap; nao use downsample_costmap");
+      }
+      _directional_field = loadDirectionalField(_directional_field_file, *_costmap);
+    } catch (const std::exception & e) {
+      RCLCPP_FATAL(_logger, "%s: %s", name.c_str(), e.what());
+      throw;
+    }
+    _directional_heuristic_scale = directionalHeuristicScale(*_directional_field);
+    RCLCPP_INFO(
+      _logger, "%s: custo direcional LIGADO com o campo %s (heuristica x %.9g = C_min)",
+      name.c_str(), _directional_field_file.c_str(), _directional_heuristic_scale);
+  } else {
+    RCLCPP_INFO(_logger, "%s: custo direcional desligado", name.c_str());
+  }
+
   _motion_model = MotionModel::TWOD;
 
   if (_max_on_approach_iterations <= 0) {
@@ -183,6 +211,8 @@ void SmacPlanner2D::cleanup()
     _name.c_str());
   _a_star.reset();
   _smoother.reset();
+  setDirectionalCost(nullptr, 1.0f);
+  _directional_field.reset();
   if (_costmap_downsampler) {
     _costmap_downsampler->on_cleanup();
     _costmap_downsampler.reset();
@@ -208,6 +238,9 @@ nav_msgs::msg::Path SmacPlanner2D::createPlan(
 
   // Set collision checker and costmap information
   _a_star->setCollisionChecker(&_collision_checker);
+
+  // Custo direcional (TCC): liga com o campo deste plugin, ou desliga (nullptr)
+  setDirectionalCost(_directional_field.get(), _directional_heuristic_scale);
 
   // Set starting point
   unsigned int mx_start, my_start, mx_goal, my_goal;

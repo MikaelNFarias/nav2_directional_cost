@@ -179,11 +179,18 @@ public:
     return at(ij.first, ij.second);
   }
 
+  // Metrica combinada da celula (i, j), com custo de base c0 (campo zero fora da grade).
+  RandersMetric metric_at_cell(double c0, int i, int j) const
+  {
+    const FieldCell c = at(i, j);
+    return combined_metric(c0, c.grad_h(), c.kappa_e(), lam_, ramp_params_);
+  }
+
   // Metrica combinada da celula que contem (x, y), com custo de base c0.
   RandersMetric metric_at(double c0, double x, double y) const
   {
-    const FieldCell c = at_point(x, y);
-    return combined_metric(c0, c.grad_h(), c.kappa_e(), lam_, ramp_params_);
+    const auto ij = world_to_cell(x, y);
+    return metric_at_cell(c0, ij.first, ij.second);
   }
 
 private:
@@ -218,6 +225,14 @@ private:
   std::string yaml_path_;
 };
 
+// Custo por unidade de comprimento C(u) na celula (i, j), para a direcao unitaria u, com
+// custo de base c0. E o que o Smac usa (Node2D::getTraversalCost): indexa o campo pelo
+// mesmo indice de celula (mx, my) do costmap, sem passar por coordenadas do mundo.
+inline double cost_at_cell(const DirectionalField & field, double c0, int i, int j, const Vec2 & u)
+{
+  return randers_cost(field.metric_at_cell(c0, i, j), u);
+}
+
 // Custo de ir de (x0, y0) a (x1, y1): comprimento * C(celula de destino, direcao do trecho)
 // (custo discreto, Secao 4.1), com a metrica da celula que contem (x1, y1) -- a mesma celula
 // de que o Smac le o costmap (Node2D::getTraversalCost). Nos passos do Smac (x1, y1) e o
@@ -232,8 +247,8 @@ inline double edge_cost(
   if (length <= 0.0) {
     return 0.0;
   }
-  const RandersMetric m = field.metric_at(c0, x1, y1);
-  return length * randers_cost(m, Vec2{dx / length, dy / length});
+  const auto ij = field.world_to_cell(x1, y1);
+  return length * cost_at_cell(field, c0, ij.first, ij.second, Vec2{dx / length, dy / length});
 }
 
 }  // namespace directional_cost_cpp
