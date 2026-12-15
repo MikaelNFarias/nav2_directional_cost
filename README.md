@@ -9,7 +9,24 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | Pacote | Descrição |
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
+| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), em Python puro com numpy; importável sem o ROS. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
+
+## Testes do núcleo do custo
+
+Pelo colcon:
+
+```bash
+colcon build --symlink-install --packages-select directional_cost_core
+colcon test --packages-select directional_cost_core
+colcon test-result --verbose --test-result-base build/directional_cost_core
+```
+
+Ou sem o ROS, de dentro de `directional_cost_core/`:
+
+```bash
+PYTHONPATH=. python3 -m pytest tests/
+```
 
 ## Origem do `nav2_smac_planner`
 
