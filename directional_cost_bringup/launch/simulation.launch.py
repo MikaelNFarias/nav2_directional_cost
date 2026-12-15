@@ -93,7 +93,13 @@ def robot_and_nav2(context):
         launch_arguments={'rviz_config': LaunchConfiguration('rviz_config')}.items(),
         condition=IfCondition(LaunchConfiguration('use_rviz')))
 
-    return [robot_state_publisher, spawn, nav2, rviz]
+    field_visualizer = Node(
+        package='directional_cost_ros', executable='field_visualizer', name='field_visualizer',
+        output='screen',
+        parameters=[{'field_file': LaunchConfiguration('field_file'), 'use_sim_time': use_sim_time}],
+        condition=IfCondition(LaunchConfiguration('show_field')))
+
+    return [robot_state_publisher, spawn, nav2, rviz, field_visualizer]
 
 
 def generate_launch_description():
@@ -134,6 +140,13 @@ def generate_launch_description():
             description='Configuracao do RViz (vista de cima do armazem)'),
         DeclareLaunchArgument('use_nav2', default_value='true',
                               description='false: so Gazebo e robo (para teleop)'),
+        DeclareLaunchArgument(
+            'show_field', default_value='false',
+            description='true: sobe o field_visualizer (setas do campo e q no RViz)'),
+        DeclareLaunchArgument(
+            'field_file',
+            default_value=os.path.join(bringup_dir, 'config', 'field_warehouse.yaml'),
+            description='Arquivo do campo direcional (gerado por scripts/generate_field.py)'),
     ]
 
     gzserver = IncludeLaunchDescription(

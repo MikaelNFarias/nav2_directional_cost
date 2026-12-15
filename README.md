@@ -10,6 +10,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
 | `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), e campo completo com validação da métrica e gravação e leitura do arquivo do campo (Seção 4.6), em Python puro com numpy; importável sem o ROS. |
+| `directional_cost_ros` | Nós ROS 2 do custo direcional. Por enquanto, o `field_visualizer`, que lê o arquivo do campo e publica as setas κ·e e ∇h (`/directional_field/arrows`) e o q com c0 = 1 (`/directional_field/q`) para o RViz. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
 ## Testes do núcleo do custo
@@ -199,6 +200,26 @@ python3 scripts/generate_field.py --plot ../docs/evidencias/I3/q_campo.png
 O script valida a métrica combinada com c0 = 1 em todas as células livres do mapa
 (o pior caso). Ele imprime o q máximo e onde ocorre, quantas células têm q ≥ 0,9 e
 q ≥ 1, e o C_min (o menor limite inferior do custo), e grava esses números no `.yaml`.
+
+### Campo no RViz
+
+Com `show_field:=true`, o launch sobe o `field_visualizer`, que lê o arquivo do campo
+(argumento `field_file`, padrão `config/field_warehouse.yaml`). Ele publica com QoS
+transient local, então o RViz recebe as mensagens mesmo se abrir depois:
+
+- `/directional_field/arrows` (MarkerArray): setas κ·e a cada 0,25 m onde κ > 0,05,
+  com comprimento proporcional a κ (namespace `corredores`, verde-escuro), e setas de
+  ∇h nas rampas, apontando para a subida (namespace `rampas`, laranja), numa malha
+  deslocada de meio passo;
+- `/directional_field/q` (OccupancyGrid): q da métrica combinada com c0 = 1,
+  escalado para 0–100 (100 = q 1); células steep = −1.
+
+```bash
+ros2 launch directional_cost_bringup simulation.launch.py show_field:=true
+```
+
+O grupo "Campo direcional" vem ligado em `warehouse.rviz` e desligado em
+`warehouse_capture.rviz`, onde pode ser ligado no painel Displays.
 
 ## Capturas para o texto
 

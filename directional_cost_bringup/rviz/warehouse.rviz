@@ -527,6 +527,43 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /waypoints
       Value: true
+    - Class: rviz_common/Group
+      Displays:
+      - Alpha: 0.7
+        Class: rviz_default_plugins/Map
+        Color Scheme: costmap
+        Draw Behind: false
+        Enabled: true
+        Name: q (c0 = 1)
+        Topic:
+          Depth: 1
+          Durability Policy: Transient Local
+          History Policy: Keep Last
+          Reliability Policy: Reliable
+          Value: /directional_field/q
+        Update Topic:
+          Depth: 5
+          Durability Policy: Volatile
+          History Policy: Keep Last
+          Reliability Policy: Reliable
+          Value: /directional_field/q_updates
+        Use Timestamp: false
+        Value: true
+      - Class: rviz_default_plugins/MarkerArray
+        Enabled: true
+        Name: Setas do campo
+        Namespaces:
+          corredores: true
+          rampas: true
+        Topic:
+          Depth: 1
+          Durability Policy: Transient Local
+          History Policy: Keep Last
+          Reliability Policy: Reliable
+          Value: /directional_field/arrows
+        Value: true
+      Enabled: true
+      Name: Campo direcional
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48

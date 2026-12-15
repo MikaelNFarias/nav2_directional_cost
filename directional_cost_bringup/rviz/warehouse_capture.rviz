@@ -1,4 +1,5 @@
 # Vista para capturas do TCC: so mapa, costmap global, plano (/plan) e estacoes
+# (o grupo "Campo direcional", com as setas e o q do field_visualizer, vem desligado)
 # (/stations_markers, publicadas por scripts/publish_stations.py), fundo branco e
 # paineis escondidos. Derivada de warehouse.rviz.
 Panels:
@@ -100,6 +101,43 @@ Visualization Manager:
       Reliability Policy: Reliable
       Value: /stations_markers
     Value: true
+  - Class: rviz_common/Group
+    Displays:
+    - Alpha: 0.7
+      Class: rviz_default_plugins/Map
+      Color Scheme: costmap
+      Draw Behind: false
+      Enabled: false
+      Name: q (c0 = 1)
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /directional_field/q
+      Update Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /directional_field/q_updates
+      Use Timestamp: false
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: false
+      Name: Setas do campo
+      Namespaces:
+        corredores: true
+        rampas: true
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /directional_field/arrows
+      Value: false
+    Enabled: false
+    Name: Campo direcional
   Enabled: true
   Global Options:
     Background Color: 255; 255; 255
