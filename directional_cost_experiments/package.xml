@@ -3,11 +3,12 @@
 <package format="3">
   <name>directional_cost_experiments</name>
   <version>0.1.0</version>
-  <description>Ferramentas dos experimentos: planejamento offline com a busca do SmacPlanner2D sobre um costmap congelado.</description>
+  <description>Ferramentas dos experimentos: planejamento offline com a busca do SmacPlanner2D sobre um costmap congelado, metricas dos planos e executor dos experimentos.</description>
   <maintainer email="mikael.n.farias@gmail.com">Mikael das Neves Farias</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
 
   <depend>nav2_smac_planner</depend>
   <depend>nav2_costmap_2d</depend>
@@ -18,8 +19,13 @@
   <depend>rclcpp_lifecycle</depend>
   <depend>yaml-cpp</depend>
   <depend>directional_cost_cpp</depend>
+  <exec_depend>directional_cost_core</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

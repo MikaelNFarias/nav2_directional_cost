@@ -681,3 +681,24 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Situação:** registrado, para a comparação com Jeong et al. Com a saturação em 252,
   o congelado não distingue "contra" de "contra perto da parede", e com a saturação em
   0 não vê a vantagem de descer a rampa.
+
+## P23. Custo direcional em Python e em C++ difere até 4e-10 relativo no anel
+
+- **Data:** 2026-12-15 (I10.1)
+- **O que aconteceu:** as métricas do executor (Python, `metrics.py`) recalculam o custo
+  direcional dos planos, que a `smac2d_offline` (C++) já grava. Nos 12 pares entre
+  estações, caminhos, nós e comprimentos batem exatamente. O custo é idêntico no
+  armazém. No anel, 35 comparações de custo diferem, até 5,9e-9 absoluto (3,6e-10
+  relativo).
+- **Causa:** no anel, 120 células (nas diagonais dos cantos) têm |κ·e| = 1 + 3e-8 por
+  arredondamento do float32 (P16). O Python satura κ em 1 na leitura (I6.4). O C++
+  (`directional_cost_cpp`, e portanto o Smac) usa κ·e como gravado. O armazém não tem
+  células assim.
+- **O que foi feito:** nada no modelo. A conferência do I10.1 usa tolerância relativa de
+  1e-9 no custo, e caminhos e nós continuam exigidos idênticos. O golden do I6.4/I6.5
+  (por aresta, 1e-9) já cobria essa diferença.
+- **Verificação:** `experiments/scripts/check_e2_i101.py`: 701 comparações, nenhuma
+  acima da tolerância, maior diferença relativa no custo 3,63e-10
+  (`docs/evidencias/I10.1/conferencia_I6.6_I8.1.txt`).
+- **Situação:** registrado. Para eliminar a diferença, bastaria saturar |κ·e| em 1 também
+  no C++; isso mudaria o Smac em 1e-8 nessas células e não foi feito sem pedido.

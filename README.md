@@ -13,7 +13,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | `directional_cost_cpp` | Biblioteca C++17 só de cabeçalhos, equivalente ao núcleo em Python: leitura do arquivo do campo (`field.hpp`, cinco canais por célula ou por ponto, campo zero fora da grade), métrica combinada, custo de Randers, q e limite inferior (`metric.hpp`), e `edge_cost`, o custo de um trecho avaliado na célula de destino, a mesma de onde o Smac lê o costmap (Seção 4.1). Usa só yaml-cpp, sem ROS, e não aloca memória nas funções de custo. |
 | `directional_cost_ros` | Nós ROS 2 do custo direcional. Por enquanto, o `field_visualizer`, que lê o arquivo do campo e publica as setas κ·e e ∇h (`/directional_field/arrows`) e o q com c0 = 1 (`/directional_field/q`) para o RViz. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
-| `directional_cost_experiments` | Ferramentas dos experimentos. Por enquanto, o `smac2d_offline`, que roda a busca do SmacPlanner2D (a mesma `libnav2_smac_planner_2d.so` do plugin) sobre um costmap congelado, fora da pilha do Nav2. |
+| `directional_cost_experiments` | Ferramentas dos experimentos: o `smac2d_offline`, que roda a busca do SmacPlanner2D (a mesma `libnav2_smac_planner_2d.so` do plugin) sobre um costmap gravado, fora da pilha do Nav2; o módulo de métricas dos planos (`metrics.py`) e o executor de experimentos (`run_experiment`), em Python. |
 
 ## Testes do núcleo do custo
 
@@ -525,6 +525,56 @@ três métodos no anel (S1 → S4 com ψ = 0°, S4 → S1 com ψ = 180°) está 
 `docs/evidencias/I8.1/` (`python3 experiments/scripts/plot_frozen_i81.py`). As células
 saturadas estão no P22 do diário. A camada do ROS que leva o congelado ao Gazebo ainda
 não existe.
+
+## Executor de experimentos e métricas (I10.1)
+
+Cada experimento do modo planejamento tem um arquivo de configuração em
+`experiments/config/` (campos, conjuntos de pares, métodos e rumos do congelado). O
+executor roda tudo pela `smac2d_offline` e grava `experiments/results/<experimento>/metrics.csv`,
+com uma linha por (campo, conjunto, par, método, ψ), e as saídas de cada execução em
+`experiments/results/<experimento>/runs/`:
+
+```bash
+ros2 run directional_cost_experiments run_experiment experiments/config/E2.yaml --pair-sets stations
+```
+
+Métodos:
+- `original`: Smac sem campo;
+- `completo`: Smac com o custo direcional;
+- `congelado`: Smac original sobre o costmap congelado.
+
+O rumo principal do congelado é a direção do primeiro passo do caminho bruto do plano
+completo do mesmo par (`psi_source = primeiro_passo_completo`). A configuração pode
+pedir também rumos fixos (`psi_source = sensibilidade`): no E2, 0°, 90°, 180° e 270°, só
+nos pares entre estações. A coluna `psi_deg` diz o rumo usado.
+
+As métricas (`directional_cost_experiments/metrics.py`) são calculadas para o caminho
+bruto e para o suavizado, sempre no campo completo e pela célula de destino de cada passo:
+
+| Métrica | Definição |
+|---|---|
+| comprimento | soma dos passos |
+| custo direcional | soma de `edge_cost`, com c0 = 1 + w·m/252 do costmap original; as mesmas conversões de `float` da `smac2d_offline` |
+| comprimento na contramão | passos em células com κ > 0,5 e ⟨e, u⟩ < 0 |
+| integral de b | soma de comprimento · b |
+| Hausdorff ao par inverso | distância de Hausdorff entre o plano A → B e o B → A, no mesmo campo, método e `psi_source`; polilinhas amostradas a cada 5 mm |
+
+Os nós expandidos e os tempos vêm do Smac. Os tempos (`search_ms`, `total_ms`) variam de
+uma execução para outra; o resto do CSV sai idêntico.
+
+Testes (`colcon test --packages-select directional_cost_experiments`):
+- `test_metrics`: caminhos sintéticos de resultado conhecido (reta a favor, reta contra,
+  reta sobre a linha central, de lado, células de destino, Hausdorff).
+- `test_runner_e2`: roda o E2 duas vezes, só nos 12 pares entre estações, e confere que
+  o CSV sai igual sem as colunas de tempo. Confere também com o que já estava gravado,
+  usando `experiments/scripts/check_e2_i101.py`:
+  - caminhos, nós e planos suavizados idênticos à referência do I6.1, ao I6.6 e ao I8.1;
+  - comprimentos iguais;
+  - custo a 1e-9 relativo (P23);
+  - costmaps congelados iguais ao `golden_frozen.bin`.
+
+A tabela dos 12 pares está em `docs/evidencias/I10.1/tabela_estacoes.md`
+(`python3 experiments/scripts/table_e2_i101.py`).
 
 ## Capturas para o texto
 

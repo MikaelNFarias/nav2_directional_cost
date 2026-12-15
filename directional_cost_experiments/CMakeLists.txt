@@ -7,6 +7,7 @@ if(NOT CMAKE_CXX_STANDARD)
 endif()
 
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 find_package(nav2_smac_planner REQUIRED)
 find_package(nav2_costmap_2d REQUIRED)
 find_package(nav2_util REQUIRED)
@@ -36,6 +37,10 @@ target_compile_options(smac2d_offline PRIVATE -Wall -Wextra)
 install(TARGETS smac2d_offline DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 
+# Metricas e executor dos experimentos do modo planejamento (I10.1), em Python.
+ament_python_install_package(${PROJECT_NAME})
+install(PROGRAMS scripts/run_experiment DESTINATION lib/${PROJECT_NAME})
+
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   # Planos de referencia do Smac original (I6.1): (a) custo direcional desligado, identico
@@ -53,6 +58,11 @@ if(BUILD_TESTING)
   target_link_libraries(test_smac2d_plugin ${SMAC_2D_LIBRARY})
   ament_target_dependencies(test_smac2d_plugin ${deps})
   target_compile_definitions(test_smac2d_plugin PRIVATE REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+  # Metricas em caminhos sinteticos e executor do E2 nos pares entre estacoes (I10.1).
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_metrics test/test_metrics.py TIMEOUT 60)
+  ament_add_pytest_test(test_runner_e2 test/test_runner_e2.py TIMEOUT 900
+    ENV SMAC2D_OFFLINE=$<TARGET_FILE:smac2d_offline>)
 endif()
 
 ament_package()

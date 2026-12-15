@@ -1,0 +1,24 @@
+# Experimento E2 (modo planejamento): comparacao dos tres metodos (Smac original, campo
+# congelado e campo completo) nos dois campos, sobre o costmap global congelado.
+# Rodar (da raiz do repositorio, com o workspace carregado):
+#   ros2 run directional_cost_experiments run_experiment experiments/config/E2.yaml [--pair-sets stations]
+# Saida: experiments/results/E2/metrics.csv (uma linha por campo, conjunto, par, metodo e
+# rumo) e experiments/results/E2/runs/ (saidas da smac2d_offline). Caminhos relativos a
+# raiz do repositorio.
+experiment: E2
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  warehouse: directional_cost_bringup/config/field_warehouse.yaml
+  ring: directional_cost_bringup/config/field_ring.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  random_200: experiments/pairs/random_200.csv
+methods: [original, congelado, completo]
+frozen:
+  # rumo principal: direcao do primeiro passo do caminho bruto do plano completo do par
+  heading: primeiro_passo_completo
+  # sensibilidade: rumos fixos (graus, 0 = +x), so nestes conjuntos
+  sensitivity_deg: [0, 90, 180, 270]
+  sensitivity_pair_sets: [stations]
