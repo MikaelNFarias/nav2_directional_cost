@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "directional_cost_cpp/field.hpp"
 #include "nav2_costmap_2d/costmap_2d.hpp"
 #include "nav2_smac_planner/a_star.hpp"
 #include "nav2_smac_planner/collision_checker.hpp"
@@ -173,6 +174,31 @@ inline double polyline_length(const std::vector<std::pair<double, double>> & p)
   return L;
 }
 
+// Custo direcional de uma polilinha, em metros (I6.3): soma de
+// directional_cost_cpp::edge_cost(campo, c0, p[k-1], p[k]) (celula de destino). Com
+// use_costmap, c0 = 1 + w * m / 252, com m o custo do costmap na celula de p[k], como no
+// Smac (Node2D::getDirectionalTraversalCost); sem, c0 = 1 (so o campo).
+inline double directional_cost(
+  const directional_cost_cpp::DirectionalField & field, const nav2_costmap_2d::Costmap2D & costmap,
+  float w, const std::vector<std::pair<double, double>> & p, bool use_costmap)
+{
+  double total = 0.0;
+  for (std::size_t k = 1; k < p.size(); ++k) {
+    double c0 = 1.0;
+    if (use_costmap) {
+      unsigned int mx, my;
+      if (!costmap.worldToMap(p[k].first, p[k].second, mx, my)) {
+        throw std::runtime_error("directional_cost: ponto fora do costmap");
+      }
+      const float normalized_cost = costmap.getCost(mx, my) / 252.0;
+      c0 = 1.0 + w * normalized_cost;
+    }
+    total += directional_cost_cpp::edge_cost(
+      field, c0, p[k - 1].first, p[k - 1].second, p[k].first, p[k].second);
+  }
+  return total;
+}
+
 class Smac2DOffline
 {
 public:
@@ -215,6 +241,7 @@ public:
   }
 
   bool directional() const {return directional_field_ != nullptr;}
+  const directional_cost_cpp::DirectionalField * field() const {return directional_field_.get();}
   float heuristic_scale() const {return heuristic_scale_;}
 
   const Smac2DParams & params() const {return p_;}

@@ -15,6 +15,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(yaml-cpp REQUIRED)
+find_package(directional_cost_cpp REQUIRED)
 
 # Linka so a biblioteca do plugin 2D (libnav2_smac_planner_2d.so), a mesma que o
 # planner_server carrega para nav2_smac_planner/SmacPlanner2D. O pacote exporta as tres
@@ -23,7 +24,7 @@ find_library(SMAC_2D_LIBRARY nav2_smac_planner_2d
   PATHS ${nav2_smac_planner_DIR}/../../../lib NO_DEFAULT_PATH REQUIRED)
 message(STATUS "Smac 2D: ${SMAC_2D_LIBRARY}")
 
-set(deps nav2_costmap_2d nav2_util nav_msgs geometry_msgs rclcpp rclcpp_lifecycle)
+set(deps directional_cost_cpp nav2_costmap_2d nav2_util nav_msgs geometry_msgs rclcpp rclcpp_lifecycle)
 
 add_executable(smac2d_offline src/smac2d_offline_main.cpp)
 target_include_directories(smac2d_offline PRIVATE

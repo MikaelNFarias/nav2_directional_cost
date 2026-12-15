@@ -381,6 +381,36 @@ Testes (`colcon test --packages-select directional_cost_experiments`):
 | `test_smac2d_reference` (b) | Ligado com o campo nulo `experiments/data/field_empty` (regras `rules_empty.yaml`: κ = 0, ∇h = 0, C_min = 1), os 212 planos têm os mesmos caminhos, os mesmos nós expandidos e o custo final a 1e-9. |
 | `test_smac2d_plugin` | Pelo plugin, com os parâmetros no nó: a grade errada falha no `configure`, o campo nulo dá o mesmo plano que o desligado, e o `cleanup` desliga o custo. |
 
+## Primeiros planos com campo (I6.3)
+
+Os 212 pares do I6.1 foram rodados com o `field_warehouse` e com o `field_ring`. O
+`--reference` avalia, no mesmo campo, o plano novo e o plano do Smac original:
+
+```bash
+ros2 run directional_cost_experiments smac2d_offline \
+  --costmap experiments/data/costmap_global_planning.yaml \
+  --params directional_cost_bringup/config/nav2_params_burger_planning.yaml \
+  --pairs experiments/pairs/stations.csv \
+  --directional-field directional_cost_bringup/config/field_warehouse.yaml \
+  --reference experiments/reference/smac2d_original/stations \
+  --out experiments/results/I6.3/warehouse/stations
+python3 experiments/scripts/plot_plans_i63.py
+```
+
+- **Resultados:** ficam em `experiments/results/I6.3/{warehouse,ring}/{stations,random_200}/`.
+- **`directional.csv`:** tem, para cada par, o comprimento e o custo direcional do plano
+  novo e do original. O custo é a soma de `edge_cost` na célula de destino, com
+  c0 = 1 + w·m/252, avaliada no caminho bruto e no plano suavizado.
+- **Planos do Nav2:** `nav2_live_plans.json` guarda os planos pedidos ao Nav2 em execução
+  com o campo ligado. São idênticos aos da ferramenta.
+- **Figuras e tabela resumo:** estão em `docs/evidencias/I6.3/`:
+  - `{warehouse,ring}_Sa_Sb.png`: os 12 pares entre estações, original e com campo,
+    brutos e suavizados, com as setas do campo;
+  - `resumo.md` e `resumo.csv`: a tabela resumo;
+  - `rviz_*.png`: as capturas do RViz, com `rviz/warehouse_field_capture.rviz`, uma
+    vista sem painéis com as setas do campo e o plano em vermelho.
+- **Achados:** P15 a P19 do diário.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

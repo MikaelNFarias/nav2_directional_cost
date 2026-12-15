@@ -415,3 +415,132 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Verificação:** com a correção, a maior diferença é 0 nos 212 planos, nos casos (a) e
   (b). Antes dela, os planos que falhavam já tinham o mesmo texto `%.9g` nos dois lados.
 - **Situação:** resolvido. Ao comparar custos dos CSVs, ler a coluna como float32.
+
+## P15. A conferência da grade do campo roda antes de o costmap ter o tamanho do mapa
+
+- **Data:** 2026-12-15 (I6.3)
+- **O que aconteceu:** na simulação, com `directional_cost.enabled: true` e o
+  `field_warehouse`, o `planner_server` falhou no `configure`:
+  "a grade do campo ... nao e a do costmap: campo 300 x 160 celulas ...; costmap 100 x
+  100 celulas". Na ferramenta offline e no `test_smac2d_plugin`, a conferência passa.
+- **Causa:** o `SmacPlanner2D::configure` (I6.2) confere a grade no costmap global como
+  ele está naquele momento. Nesse ponto, o `Costmap2DROS` ainda tem o tamanho dos
+  parâmetros (padrão 5 m x 5 m = 100 x 100 células). A camada estática só redimensiona
+  o costmap para o mapa (300 x 160) quando o mapa chega, depois da ativação. Pelo mesmo
+  motivo, nada confere a grade de novo depois desse redimensionamento: se o mapa fosse
+  outro, o campo seria indexado errado sem aviso.
+- **O que foi feito:** nada no Smac, como pedido no I6.3. Para a simulação desta
+  etapa, o arquivo de parâmetros da execução (fora do repositório) declarou no
+  `global_costmap` o tamanho e a origem do mapa (`width: 15`, `height: 8`, `origin_x: 0`,
+  `origin_y: 0`). Assim o costmap já nasce com a grade do mapa, e a camada estática não
+  o muda.
+- **Verificação:** com esse contorno, o `planner_server` carregou o campo ("custo
+  direcional LIGADO ... heuristica x 0.736107826 = C_min"). Os planos S1 → S3 e S3 → S1
+  (armazém) e S1 → S4 e S4 → S1 (anel) saíram idênticos, bit a bit, aos da ferramenta
+  offline.
+- **Situação:** aberto. Precisa de uma mudança no Smac, a decidir. Por exemplo:
+  conferir a grade no `createPlan`, a cada plano, e recusar o plano se ela mudou; ou
+  levar o tamanho do mapa para os parâmetros do `global_costmap` do repositório.
+
+## P16. No field_ring lido do arquivo, kappa passa de 1 por 3e-8 e o field_visualizer recusa o campo
+
+- **Data:** 2026-12-15 (I6.3)
+- **O que aconteceu:** com `field_file:=field_ring.yaml`, o `field_visualizer` morreu ao
+  iniciar com `ValueError: kappa deve estar em [0, 1] em todas as celulas`, dentro do
+  cálculo do q (`validate_field` → `corridor_metric`). Com o `field_warehouse`, ele
+  funciona.
+- **Causa:** o arquivo guarda kappa·e em float32. O `load_field` recalcula
+  kappa = |kappa·e|, e nas células em que a seta não está nos eixos (cantos do anel,
+  e = (0,936, −0,352), por exemplo), o arredondamento dá kappa = 1,0000000307. São 120
+  células do `field_ring`; no `field_warehouse`, nenhuma (todas as setas estão nos
+  eixos). O gerador valida o campo em float64, antes de gravar, e por isso não viu.
+  O Smac (C++) não confere kappa <= 1 e usa o campo normalmente.
+- **O que foi feito:** nada no código. Para a captura do anel, as setas foram publicadas
+  por um script temporário, fora do repositório, com as mesmas funções e cores do
+  `field_visualizer` (`corridor_arrows`, `slope_arrows`, `arrow_marker`), mas sem o q.
+- **Verificação:** `load_field(field_ring)` dá kappa máximo de 1,0000000306982257 em 120
+  células (linhas j = 8…, colunas i = 55 e 274, entre outras). O `field_warehouse` tem
+  kappa máximo de 1 exato.
+- **Situação:** aberto. Opções: tolerância na conferência de kappa, ou normalizar kappa
+  ao ler o arquivo. Isso afeta também a métrica do campo em Python (kappa > 1 é recusado
+  lá), mas não o C++.
+
+## P17. Andar a favor custa c0, o mesmo que fora do campo: o campo não atrai o plano
+
+- **Data:** 2026-12-15 (I6.3)
+- **O que aconteceu:** os planos com campo evitam andar contra as setas, mas não
+  procuram a faixa a favor. Três exemplos, nas figuras de `docs/evidencias/I6.3/`:
+  - **Armazém, S3 → S1** (`warehouse_S3_S1.png`, `rviz_warehouse_S3_S1.png`): o
+    original vai pelo corredor A, contra a mão, com custo direcional 28,40. O plano com
+    campo vai pelo corredor B (16,14 m, custo 16,72), mas em toda a extensão anda na
+    linha j = 80 (y = 4,025). Essa linha fica na mão certa (−x), mas colada na divisória
+    das duas mãos, onde kappa = 0,02. O centro da sua mão, em y ≈ 4,3, tem kappa = 1.
+  - **Anel, S1 → S4** (`ring_S1_S4.png`, `rviz_ring_S1_S4.png`): em vez de seguir a
+    faixa sul até o canto e subir pela faixa leste (a favor), o plano sai da faixa sul
+    em x ≈ 11 e sobe pela rampa leste, que fica fora do anel (17,51 m, custo 18,64).
+  - **Anel, S4 → S1** (`ring_S4_S1.png`, `rviz_ring_S4_S1.png`): o plano não dá a volta
+    pelo anel; corta pelo corredor B, que não tem regra, como o original fazia.
+- **Causa:** está no modelo, não no código. Com kappa = 1, a favor dá
+  C = c_b(1 + a) − a·c_b = c_b = c0: andar a favor custa exatamente o mesmo que andar
+  fora do campo. O campo só cobra de quem anda contra (3·c0) ou de lado (2·c0); ele não
+  oferece desconto. Por isso, para o planejador:
+  - a divisória (kappa ≈ 0) e o centro da faixa custam o mesmo, e o empate vai para a
+    reta mais curta;
+  - subir a rampa (C ≈ 1,31·c0 a 5°, em cerca de 3,2 m) sai mais barato que o desvio de
+    cerca de 2 m pela faixa leste;
+  - o corredor B, sem regra, é atalho livre no anel.
+- **O que foi feito:** nada (pedido do I6.3: registrar, não corrigir).
+- **Verificação:** no caminho bruto, o plano com campo nunca custa mais que o original
+  avaliado no mesmo campo (0 de 424 casos). O custo pelo `edge_cost` bate com o custo do
+  próprio Smac × resolução (erro relativo < 1e-6). Ou seja, o Smac minimiza o que o
+  modelo define.
+- **Situação:** aberto. É uma decisão de modelo: por exemplo, desconto a favor
+  (C < c0 com kappa = 1), dentro do limite de C_min; regra para o corredor B no anel;
+  ou tratar a rampa leste no anel.
+
+## P18. O suavizador não conhece o campo: depois de suavizado, o plano com campo às vezes custa mais que o original
+
+- **Data:** 2026-12-15 (I6.3)
+- **O que aconteceu:** no caminho bruto, o plano com campo nunca custa mais que o
+  original avaliado no mesmo campo. Depois do suavizador, isso se inverte em parte dos
+  pares:
+
+  | Campo | Pares entre estações | 200 pares aleatórios |
+  |---|---|---|
+  | armazém | 4 de 12 | 64 de 200 (média +0,42%, máximo +1,92% no R187) |
+  | anel | 1 de 12 | 51 de 200 (média +0,73%, máximo +5,01% no R032) |
+
+- **Causa:** o suavizador do Smac (o mesmo para os dois planos) só olha a geometria e o
+  costmap, não o campo. Boa parte desses pares é empate no caminho bruto: custo igual,
+  caminho diferente. São 4 de 4 e 24 de 64 no armazém, e 1 de 1 e 26 de 51 no anel. A
+  heurística escalada por C_min muda a ordem da fila, o desempate vai para outro
+  caminho de mesmo custo, e esse outro caminho suaviza um pouco pior. Exemplo: S1 → S2,
+  com o mesmo custo bruto de 6,94, mas 6,74 m suavizado contra 6,69 m. Nos outros
+  pares, o ganho no bruto era pequeno (até ~4%) e a suavização o desfez.
+- **O que foi feito:** nada. Os dois custos (bruto e suavizado) estão gravados em
+  `experiments/results/I6.3/*/*/directional.csv`.
+- **Situação:** aberto. A suavização tira em média 1,6–2,5% do custo direcional dos
+  dois planos, então o efeito líquido é pequeno. Mas o plano que o Nav2 entrega não é
+  exatamente o ótimo do campo.
+
+## P19. Com o campo, a busca expande de 2 a 3 vezes mais nós
+
+- **Data:** 2026-12-15 (I6.3)
+- **O que aconteceu:** comparando o Smac com campo com o original, nos mesmos pares:
+
+  | Campo, conjunto | Nós expandidos | Tempo médio |
+  |---|---|---|
+  | armazém, 12 pares entre estações | 5 310 → 13 648 | 2,99 → 8,70 ms |
+  | armazém, 200 pares aleatórios | 3 751 → 8 149 | 1,70 → 4,06 ms |
+  | anel, 12 pares entre estações | 5 310 → 13 962 | 2,99 → 6,43 ms |
+  | anel, 200 pares aleatórios | 3 751 → 8 501 | 1,70 → 3,87 ms |
+
+  O caso extremo é S1 → S3 no armazém: o caminho é o mesmo (corredor A, a favor), mas a
+  busca passa de 261 para 10 216 nós.
+- **Causa:** esperada. A heurística passa a ser 0,736 × distância (C_min do campo),
+  mais fraca que a distância pura, e o A* explora muito mais antes de fechar o caminho.
+  No campo nulo (I6.2, C_min = 1), os nós foram os mesmos do original. O custo de
+  avaliar a métrica de Randers por passo soma cerca de +0,45 ms por plano (I6.2).
+- **O que foi feito:** nada.
+- **Situação:** registrado. Os tempos continuam pequenos (máximo de 14,5 ms nos pares
+  entre estações), muito abaixo do `max_planning_time` de 2 s.

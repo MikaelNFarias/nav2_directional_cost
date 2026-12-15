@@ -13,6 +13,10 @@
 // Custo direcional (I6.2): directional_cost.enabled e .field_file vem do arquivo de
 // parametros; --directional-field <yaml> liga o custo com esse campo e --no-directional o
 // desliga, por cima do arquivo.
+// --reference <dir> (I6.3, so com o custo direcional ligado): le paths.csv e smoothed.csv
+// de outra execucao (os planos do Smac original, por exemplo) e grava directional.csv com
+// comprimento e custo direcional (edge_cost, celula de destino) do plano novo e do plano
+// de referencia avaliados no mesmo campo.
 #include <sys/stat.h>
 
 #include <cerrno>
@@ -20,6 +24,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -98,10 +103,40 @@ std::string fmt(const char * f, double v)
   return b;
 }
 
+// Linhas de um CSV gerado por esta ferramenta (sem comentarios '#' e sem o cabecalho).
+std::vector<std::vector<std::string>> read_rows(const std::string & path)
+{
+  std::ifstream f(path);
+  if (!f) {
+    throw std::runtime_error("nao abriu " + path);
+  }
+  std::vector<std::vector<std::string>> rows;
+  std::string line;
+  bool header = true;
+  while (std::getline(f, line)) {
+    if (line.empty() || line[0] == '#') {
+      continue;
+    }
+    if (header) {
+      header = false;
+      continue;
+    }
+    std::vector<std::string> cols;
+    std::stringstream ss(line);
+    std::string c;
+    while (std::getline(ss, c, ',')) {
+      cols.push_back(c);
+    }
+    rows.push_back(cols);
+  }
+  return rows;
+}
+
 int usage()
 {
   std::cerr << "uso: smac2d_offline --costmap <yaml> --params <nav2_params.yaml> --pairs <csv> --out <dir>"
-    " [--planner-id GridBased] [--directional-field <campo.yaml> | --no-directional]\n";
+    " [--planner-id GridBased] [--directional-field <campo.yaml> | --no-directional]"
+    " [--reference <dir>]\n";
   return 2;
 }
 
@@ -111,6 +146,7 @@ int main(int argc, char ** argv)
 {
   std::string costmap_yaml, params_yaml, pairs_csv, out_dir, planner_id = "GridBased", field_override;
   bool no_directional = false;
+  std::string reference_dir;
   for (int k = 1; k < argc; ++k) {
     const std::string a = argv[k];
     if (a == "--no-directional") {
@@ -128,6 +164,8 @@ int main(int argc, char ** argv)
       pairs_csv = argv[++k];
     } else if (a == "--out") {
       out_dir = argv[++k];
+    } else if (a == "--reference") {
+      reference_dir = argv[++k];
     } else if (a == "--directional-field") {
       field_override = argv[++k];
     } else if (a == "--planner-id") {
@@ -156,7 +194,7 @@ int main(int argc, char ** argv)
 
     std::ofstream sum(out_dir + "/summary.csv"), paths(out_dir + "/paths.csv"),
     smooth(out_dir + "/smoothed.csv");
-    const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline (I6.1): costmap " +
+    const std::string hdr = "# GERADO por directional_cost_experiments/smac2d_offline: costmap " +
       costmap_yaml + ", parametros " + params_yaml + " (" + planner_id + "), pares " + pairs_csv +
       ", custo direcional " + (planner.directional() ? "LIGADO (" + params.directional_field_file + ")" :
       std::string("desligado")) + "\n";
@@ -166,6 +204,31 @@ int main(int argc, char ** argv)
       "goal_cost,path_cost,expanded,search_ms,total_ms,smoother_ok\n";
     paths << hdr << "pair,k,i,j\n";
     smooth << hdr << "pair,k,x,y\n";
+
+    // Planos de referencia (I6.3)
+    std::map<std::string, std::vector<std::pair<double, double>>> ref_raw, ref_smooth;
+    std::ofstream dirf;
+    if (!reference_dir.empty()) {
+      if (!planner.directional()) {
+        throw std::runtime_error("--reference exige o custo direcional ligado");
+      }
+      for (const auto & row : read_rows(reference_dir + "/paths.csv")) {
+        const auto pose = nav2_smac_planner::getWorldCoords(
+          std::stof(row[2]), std::stof(row[3]), costmap.get());
+        ref_raw[row[0]].emplace_back(pose.position.x, pose.position.y);
+      }
+      for (const auto & row : read_rows(reference_dir + "/smoothed.csv")) {
+        ref_smooth[row[0]].emplace_back(std::stod(row[2]), std::stod(row[3]));
+      }
+      dirf.open(out_dir + "/directional.csv");
+      dirf << hdr << "# referencia: " << reference_dir << "\n"
+           << "# custo direcional em metros: soma de edge_cost (celula de destino) ao longo do plano;"
+           " dcost com c0 = 1 + w*m/252 (o que o Smac minimiza), dcost_c0_1 com c0 = 1 (so o campo);"
+           " raw = caminho da busca (centros das celulas), smoothed = plano suavizado\n"
+           << "pair,same_raw_path,new_len_raw_m,new_len_smoothed_m,new_dcost_raw,new_dcost_smoothed,"
+           "new_dcost_raw_c0_1,orig_len_raw_m,orig_len_smoothed_m,orig_dcost_raw,orig_dcost_smoothed,"
+           "orig_dcost_raw_c0_1\n";
+    }
 
     double t_sum = 0.0, it_sum = 0.0;
     int n_ok = 0;
@@ -183,6 +246,21 @@ int main(int argc, char ** argv)
       for (std::size_t k = 0; k < r.smoothed.size(); ++k) {
         smooth << pr.name << ',' << k << ',' << fmt("%.17g", r.smoothed[k].first) << ','
                << fmt("%.17g", r.smoothed[k].second) << '\n';
+      }
+      if (dirf.is_open()) {
+        const auto & f = *planner.field();
+        const float w = static_cast<float>(params.cost_travel_multiplier);
+        const auto & orr = ref_raw[pr.name];
+        const auto & ors = ref_smooth[pr.name];
+        dirf << pr.name << ',' << (orr == r.raw ? 1 : 0) << ',' << fmt("%.17g", r.length_raw_m) << ','
+             << fmt("%.17g", r.length_smoothed_m) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, r.raw, true)) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, r.smoothed, true)) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, r.raw, false)) << ','
+             << fmt("%.17g", dce::polyline_length(orr)) << ',' << fmt("%.17g", dce::polyline_length(ors)) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, orr, true)) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, ors, true)) << ','
+             << fmt("%.17g", dce::directional_cost(f, *costmap, w, orr, false)) << '\n';
       }
       if (r.ok) {
         ++n_ok;
