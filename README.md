@@ -9,7 +9,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | Pacote | Descrição |
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
-| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), e perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), em Python puro com numpy; importável sem o ROS. |
+| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras, campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), perfil das rampas da especificação com a inclinação ∇h e as células íngremes na grade (Seções 4.5 e 4.6), e campo completo com validação da métrica e gravação e leitura do arquivo do campo (Seção 4.6), em Python puro com numpy; importável sem o ROS. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
 ## Testes do núcleo do custo
@@ -180,6 +180,25 @@ de conferência sai de:
 cd directional_cost_bringup
 python3 scripts/plot_ramp_slope.py --out ../docs/evidencias/I3/inclinacao_rampas.png
 ```
+
+### Arquivo do campo
+
+O campo completo (corredores e rampas) fica em `config/field_warehouse.yaml` e
+`config/field_warehouse.bin`, que o Smac e o MPPI leem. O `.bin` tem float32
+little-endian, H × W × 5, com o canal variando mais rápido. Os canais são
+`[κ·e_x, κ·e_y, ∂h/∂x, ∂h/∂y, steep]`, e a linha 0 é a de menor y, como nos dados do
+costmap. O `.yaml` traz a grade, os canais, os pesos, os parâmetros da rampa, a
+validação e os arquivos de origem. Use `directional_cost_core.directional_field.load_field`
+para ler. Depois de mudar as regras, a especificação ou o mapa, gere de novo:
+
+```bash
+cd directional_cost_bringup
+python3 scripts/generate_field.py --plot ../docs/evidencias/I3/q_campo.png
+```
+
+O script valida a métrica combinada com c0 = 1 em todas as células livres do mapa
+(o pior caso). Ele imprime o q máximo e onde ocorre, quantas células têm q ≥ 0,9 e
+q ≥ 1, e o C_min (o menor limite inferior do custo), e grava esses números no `.yaml`.
 
 ## Capturas para o texto
 
