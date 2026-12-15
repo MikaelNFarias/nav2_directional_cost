@@ -10,7 +10,7 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
     ],
-    install_requires=['setuptools', 'numpy'],
+    install_requires=['setuptools', 'numpy', 'pyyaml'],
     zip_safe=True,
     maintainer='Mikael das Neves Farias',
     maintainer_email='mikael.n.farias@gmail.com',

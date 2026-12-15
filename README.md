@@ -9,7 +9,7 @@ global do Nav2 (ROS 2 Humble), a partir de uma cópia local do
 | Pacote | Descrição |
 |---|---|
 | `nav2_smac_planner` | Cópia do planejador Smac do Nav2, que será modificada neste trabalho. |
-| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), e métrica combinada de corredor e rampa na mesma célula (Seção 4.6), em Python puro com numpy; importável sem o ROS. |
+| `directional_cost_core` | Custo direcional de Randers, C(u) = sqrt(uᵀMu) + ⟨ω, u⟩ (Seção 4.2), razão de assimetria q, boa formação e limite inferior do custo (Seção 4.7), custo de base a partir do mapa de custo e métrica do corredor na forma normalizada (Seção 4.4) e métrica da rampa, com energia e risco de tombamento (Seção 4.5), métrica combinada de corredor e rampa na mesma célula (Seção 4.6), leitura do arquivo de regras e campo dos corredores, κ e e por célula (Seção 4.6, passos 1 a 3), em Python puro com numpy; importável sem o ROS. |
 | `directional_cost_bringup` | Especificação e gerador do armazém, parâmetros do Nav2 para o Burger e launch da simulação (Gazebo + Nav2 + RViz). |
 
 ## Testes do núcleo do custo
@@ -148,6 +148,24 @@ Inflação nos dois costmaps: `inflation_radius` 0,45 m e `cost_scaling_factor`
 8,0. Com os corredores do I9c, a faixa de custo zero no centro tem 0,50 m nos
 corredores A e C e 1,10 m no B (0,55 m em cada mão). `cost_travel_multiplier`
 (2,0) fica explícito no bloco do `GridBased`.
+
+## Regras direcionais
+
+`directional_cost_bringup/config/rules_warehouse.yaml` define as regras do armazém:
+pesos globais (`w`, `lam`), parâmetros da rampa, larguras de transição (`beta` nas
+bordas, `beta_c` na linha central) e os corredores A (mão única, +x), B (mão dupla,
+linha central y = 4,0) e C (mão única, −x). As rampas só são referenciadas pelo
+nome; o perfil vem de `warehouse_spec.yaml`. O formato está descrito no cabeçalho
+do arquivo e é lido por `directional_cost_core.rules.load_rules`.
+
+O campo dos corredores (κ e e em cada célula do mapa) é calculado por
+`directional_cost_core.field.corridor_field`. A imagem de conferência, que também
+confere as regras com a especificação, sai de:
+
+```bash
+cd directional_cost_bringup
+python3 scripts/plot_corridor_field.py --out ../docs/evidencias/I3/campo_corredores.png
+```
 
 ## Capturas para o texto
 
