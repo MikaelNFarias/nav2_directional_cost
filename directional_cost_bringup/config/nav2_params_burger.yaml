@@ -1,7 +1,10 @@
 # Parametros do Nav2 para o TurtleBot3 Burger.
 # Base: nav2_bringup/params/nav2_params.yaml (ros-humble-nav2-bringup 1.1.20).
 # Mudancas: planejador global NavfnPlanner -> nav2_smac_planner/SmacPlanner2D;
-#           robot_radius 0.22 -> 0.105 (raio do Burger) nos dois costmaps.
+#           robot_radius 0.22 -> 0.105 (raio do Burger) nos dois costmaps;
+#           inflacao 0.55 / 3.0 -> 0.45 / 8.0 nos dois costmaps (ver abaixo).
+# Variante so de planejamento: nav2_params_burger_planning.yaml (gerada a partir
+# deste arquivo por scripts/make_planning_params.py).
 amcl:
   ros__parameters:
     use_sim_time: True
@@ -200,8 +203,12 @@ local_costmap:
       plugins: ["voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        # Centro dos corredores de 1 m com custo zero. A celula central fica a
+        # 0.50 m (10 celulas) do obstaculo; o Nav2 infla ate ceil(raio/res)
+        # celulas, entao o raio precisa ser <= 0.45. Custo = 252*exp(-k*(d-0.105)):
+        # 117 a 0.20 m, 35 a 0.35 m, 15 a 0.45 m do obstaculo.
+        cost_scaling_factor: 8.0
+        inflation_radius: 0.45
       voxel_layer:
         plugin: "nav2_costmap_2d::VoxelLayer"
         enabled: True
@@ -258,8 +265,12 @@ global_costmap:
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        # Centro dos corredores de 1 m com custo zero. A celula central fica a
+        # 0.50 m (10 celulas) do obstaculo; o Nav2 infla ate ceil(raio/res)
+        # celulas, entao o raio precisa ser <= 0.45. Custo = 252*exp(-k*(d-0.105)):
+        # 117 a 0.20 m, 35 a 0.35 m, 15 a 0.45 m do obstaculo.
+        cost_scaling_factor: 8.0
+        inflation_radius: 0.45
       always_send_full_costmap: True
 
 map_server:
@@ -291,7 +302,7 @@ planner_server:
       max_iterations: 1000000
       max_on_approach_iterations: 1000
       max_planning_time: 2.0
-      cost_travel_multiplier: 2.0
+      cost_travel_multiplier: 2.0       # explicito: peso do custo do costmap no A* (custo de travessia)
       use_final_approach_orientation: false
       smoother:
         max_iterations: 1000

@@ -60,8 +60,13 @@ corridors:
 #   slope_start_deg: angulo da rampa na extremidade de MENOR coordenada
 #                    (lado oeste se axis = x, lado sul se axis = y).
 #   slope_end_deg:   angulo na extremidade de MAIOR coordenada (leste / norte).
-# O comprimento de cada rampa e height / tan(angulo); o plano ocupa o resto.
-# O gerador recusa combinacoes em que as duas rampas nao cabem em "along".
+#   transition_length: comprimento de cada concordancia (curva vertical que troca
+#                    as quinas por uma variacao gradual da inclinacao, centrada na
+#                    quina). 0 = quinas vivas. Deve ser <= aos trechos retos.
+#   guardrails:      true = guarda-corpos nas duas laterais (por fora de "across"),
+#                    em todo o comprimento; o acesso fica so pelas pontas.
+# O comprimento de cada rampa reta e height / tan(angulo); o plano ocupa o resto.
+# O gerador recusa combinacoes que nao cabem em "along".
 ramps:
   - name: bump_C               # lombada no corredor C
     axis: x
@@ -70,6 +75,8 @@ ramps:
     height: 0.10
     slope_start_deg: 10.0      # oeste: descida mais ingreme (no sentido -x)
     slope_end_deg: 5.0         # leste: subida suave (no sentido -x)
+    transition_length: 0.5     # maximo aqui: 0.567 (comprimento da rampa de 10 graus)
+    guardrails: true           # coincidem com a face da estante 2 e a parede norte
   - name: ramp_east            # rampa da area leste
     axis: y
     along: [2.0, 5.2]
@@ -77,9 +84,18 @@ ramps:
     height: 0.10
     slope_start_deg: 6.0
     slope_end_deg: 6.0
+    transition_length: 0.5
+    guardrails: true
+
+# Guarda-corpos das rampas: obstaculo no mundo e no mapa. Altura acima do LiDAR do
+# Burger (~0.17 m) para ele enxergar.
+guardrails:
+  height: 0.30
+  thickness: 0.05
 
 ramp_surface:
   slab_thickness: 0.05         # espessura das placas inclinadas no Gazebo
+  transition_segments: 10      # segmentos retos por concordancia
   mu: 100.0                    # atrito (o Gazebo usa o menor entre roda e piso)
   mu2: 100.0
 

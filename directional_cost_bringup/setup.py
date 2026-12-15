@@ -17,7 +17,7 @@ setup(
         (os.path.join('share', package_name, 'worlds'), glob('worlds/*.world')),
         (os.path.join('share', package_name, 'maps'), glob('maps/*')),
         (os.path.join('share', package_name, 'rviz'), glob('rviz/*.rviz')),
-        (os.path.join('lib', package_name), ['scripts/generate_world.py']),
+        (os.path.join('lib', package_name), ['scripts/generate_world.py', 'scripts/make_planning_params.py']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

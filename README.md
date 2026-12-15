@@ -55,7 +55,10 @@ Toda a geometria vem de uma especificação única,
 - corredores A (mão única +x), B (mão dupla) e C (mão única −x), que ficam na
   especificação para as regras direcionais;
 - lombada no corredor C e rampa na área leste, com perfil trapezoidal (ângulos
-  e altura são parâmetros).
+  e altura são parâmetros) e quinas trocadas por concordâncias de inclinação
+  gradual (`transition_length`, `ramp_surface.transition_segments`);
+- guarda-corpos de 0,30 m nas laterais das rampas (`guardrails`), para que o
+  acesso seja só pelas pontas e o LiDAR, a cerca de 0,17 m, os enxergue.
 
 Depois de mudar a especificação, gere de novo o mundo, o mapa e as estações:
 
@@ -69,7 +72,7 @@ O gerador escreve `worlds/warehouse.world` (Gazebo), `maps/warehouse.pgm` e
 `config/stations.yaml`. No mapa, as rampas são espaço livre. Paredes, estantes e
 paletes aparecem só pelo contorno, com o interior desconhecido, como num mapa
 feito por SLAM: com o interior cheio, o AMCL se perde nos corredores
-(`map.obstacle_style` na especificação).
+(`map.obstacle_style` na especificação). Os guarda-corpos entram como obstáculo.
 
 ## Simulação
 
@@ -84,6 +87,8 @@ O robô nasce em S1 e a pose inicial do AMCL é a mesma. Argumentos úteis:
 | `start_station` | `S1` | Estação onde o robô nasce (S1 a S4). |
 | `use_nav2` | `true` | `false` sobe só o Gazebo e o robô, para dirigir com teleop. |
 | `use_rviz` | `true` | Abre o RViz com vista de cima do armazém. |
+| `planning_mode` | `false` | `true` usa os parâmetros do modo planejamento. |
+| `params_file` | (vazio) | Outro arquivo de parâmetros; vazio escolhe pelo `planning_mode`. |
 | `headless` | `false` | `true` não abre a interface do Gazebo. |
 
 Para dirigir sem o Nav2:
@@ -94,3 +99,36 @@ ros2 run turtlebot3_teleop teleop_keyboard
 ```
 
 No RViz, use **Nav2 Goal** para enviar um objetivo.
+
+## Parâmetros do Nav2 e modo planejamento
+
+| Arquivo | Costmap global | Uso |
+|---|---|---|
+| `config/nav2_params_burger.yaml` | `static_layer`, `obstacle_layer`, `inflation_layer` | Navegação completa (padrão). |
+| `config/nav2_params_burger_planning.yaml` | `static_layer`, `inflation_layer` | Experimentos que só pedem o plano. |
+
+No modo planejamento, o plano global depende só do mapa e da inflação. O que o
+LiDAR vê não entra no plano, incluindo os obstáculos fantasma que aparecem quando o
+robô se inclina nas rampas (ver `docs/diario_de_bordo.md`, P3). O costmap local e
+o controlador não mudam.
+
+```bash
+ros2 launch directional_cost_bringup simulation.launch.py planning_mode:=true
+```
+
+A variante é gerada a partir do arquivo principal; depois de mudar
+`nav2_params_burger.yaml`, rode:
+
+```bash
+python3 directional_cost_bringup/scripts/make_planning_params.py
+```
+
+Inflação nos dois costmaps: `inflation_radius` 0,45 m e `cost_scaling_factor`
+8,0, para que o centro dos corredores de 1 m tenha custo zero. Com raio maior, o
+Nav2 passa a evitar o corredor A, que é o mais curto. `cost_travel_multiplier`
+(2,0) fica explícito no bloco do `GridBased`.
+
+## Diário de bordo
+
+Os problemas encontrados nos experimentos ficam em `docs/diario_de_bordo.md`, com
+números, causa provável, o que foi feito e as evidências (`docs/evidencias/`).

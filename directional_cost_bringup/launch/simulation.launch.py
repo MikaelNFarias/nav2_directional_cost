@@ -68,8 +68,13 @@ def robot_and_nav2(context):
             os.path.join(tb3_gazebo_dir, 'launch', 'robot_state_publisher.launch.py')),
         launch_arguments={'use_sim_time': use_sim_time}.items())
 
-    params_file = params_with_initial_pose(
-        LaunchConfiguration('params_file').perform(context), station)
+    params_file = LaunchConfiguration('params_file').perform(context)
+    if not params_file:
+        planning = LaunchConfiguration('planning_mode').perform(context).lower() == 'true'
+        params_file = os.path.join(
+            get_package_share_directory('directional_cost_bringup'), 'config',
+            'nav2_params_burger_planning.yaml' if planning else 'nav2_params_burger.yaml')
+    params_file = params_with_initial_pose(params_file, station)
 
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -114,9 +119,13 @@ def generate_launch_description():
             'start_station', default_value='S1',
             description='Estacao onde o robo nasce (e pose inicial do AMCL)'),
         DeclareLaunchArgument(
-            'params_file',
-            default_value=os.path.join(bringup_dir, 'config', 'nav2_params_burger.yaml'),
-            description='Arquivo de parametros do Nav2'),
+            'planning_mode', default_value='false',
+            description='true: costmap global so com static_layer e inflation_layer '
+                        '(config/nav2_params_burger_planning.yaml)'),
+        DeclareLaunchArgument(
+            'params_file', default_value='',
+            description='Arquivo de parametros do Nav2; vazio = nav2_params_burger.yaml, '
+                        'ou a variante de planejamento se planning_mode:=true'),
         DeclareLaunchArgument('headless', default_value='false',
                               description='true: nao abre a interface do Gazebo'),
         DeclareLaunchArgument('use_rviz', default_value='true'),

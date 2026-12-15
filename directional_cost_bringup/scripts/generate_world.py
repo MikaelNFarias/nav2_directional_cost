@@ -81,8 +81,16 @@ def pallet_rects(spec):
     return out
 
 
-def ramp_profile(r):
-    """Retorna as tres partes do perfil (subida, plano, descida) ao longo do eixo."""
+def ramp_profile(r, segments):
+    """Perfil da rampa ao longo do eixo como polilinha [(u, z), ...].
+
+    Subida reta com slope_start_deg, plano na altura height e descida reta com
+    slope_end_deg. Cada uma das quatro quinas e trocada por uma concordancia
+    parabolica (curva vertical) de comprimento transition_length, centrada na quina:
+    a inclinacao varia linearmente de um trecho para o outro, discretizada em
+    "segments" segmentos retos. As concordancias das pontas comecam/terminam
+    exatamente em along[0] e along[1].
+    """
     name = r['name']
     if r['axis'] not in ('x', 'y'):
         raise SpecError(f'{name}: axis deve ser "x" ou "y"')
@@ -91,16 +99,61 @@ def ramp_profile(r):
     h = float(r['height'])
     th0 = math.radians(float(r['slope_start_deg']))
     th1 = math.radians(float(r['slope_end_deg']))
+    lt = float(r.get('transition_length', 0.0))
     if h <= 0 or not (0 < th0 < math.pi / 2) or not (0 < th1 < math.pi / 2):
         raise SpecError(f'{name}: altura e angulos devem ser positivos (angulos < 90)')
+    if lt < 0:
+        raise SpecError(f'{name}: transition_length nao pode ser negativo')
     l0, l1 = h / math.tan(th0), h / math.tan(th1)
-    plateau = (b - a) - l0 - l1
+    plateau = (b - a) - lt - l0 - l1      # plano entre as quinas de cima
     if plateau < -1e-9:
         raise SpecError(
-            f'{name}: as rampas ({l0:.3f} m + {l1:.3f} m) nao cabem em {b - a:.3f} m; '
-            'aumente "along" ou os angulos, ou reduza a altura')
-    return {'a': a, 'b': b, 'h': h, 'l0': l0, 'l1': l1,
-            'p0': a + l0, 'p1': b - l1, 'plateau': max(plateau, 0.0)}
+            f'{name}: as rampas ({l0:.3f} m + {l1:.3f} m) e a concordancia ({lt:.3f} m) '
+            f'nao cabem em {b - a:.3f} m; aumente "along" ou os angulos, ou reduza a '
+            'altura ou transition_length')
+    for what, length in (('subida', l0), ('descida', l1), ('plano', plateau)):
+        if length + 1e-9 < lt:
+            raise SpecError(
+                f'{name}: transition_length ({lt:.3f} m) maior que o trecho de {what} '
+                f'({length:.3f} m); as concordancias se sobreporiam')
+    m0, m1 = math.tan(th0), -math.tan(th1)
+    c0 = a + lt / 2
+    c1, c3 = c0 + l0, b - lt / 2
+    c2 = c3 - l1
+    corners = [(c0, 0.0, 0.0, m0), (c1, h, m0, 0.0), (c2, h, 0.0, m1), (c3, 0.0, m1, 0.0)]
+    pts = []
+    for c, zc, mi, mo in corners:
+        if lt <= 1e-9:
+            pts.append((c, zc))
+            continue
+        for k in range(segments + 1):
+            u = c - lt / 2 + k * lt / segments
+            z = zc + mi * (u - c) + (mo - mi) * (u - (c - lt / 2)) ** 2 / (2 * lt)
+            pts.append((u, max(0.0, min(h, z))))
+    clean = [pts[0]]
+    for q in pts[1:]:
+        if abs(q[0] - clean[-1][0]) > 1e-9:
+            clean.append(q)
+    slopes = [math.degrees(math.atan2(abs(z1 - z0), u1 - u0))
+              for (u0, z0), (u1, z1) in zip(clean, clean[1:])]
+    return {'a': a, 'b': b, 'h': h, 'l0': l0, 'l1': l1, 'lt': lt,
+            'plateau': max(plateau - lt, 0.0), 'points': clean,
+            'max_slope_deg': max(slopes), 'n_segments': len(clean) - 1}
+
+
+def guardrail_rects(spec):
+    """Guarda-corpos dos dois lados de cada rampa, por fora da largura, em todo o comprimento."""
+    g = spec.get('guardrails', {})
+    t, out = float(g.get('thickness', 0.05)), []
+    for r in spec['ramps']:
+        if not r.get('guardrails', False):
+            continue
+        a, b = interval(r['along'], r['name'])
+        w0, w1 = interval(r['across'], r['name'])
+        for side, (c0, c1) in (('a', (w0 - t, w0)), ('b', (w1, w1 + t))):
+            rc = (a, b, c0, c1) if r['axis'] == 'x' else (c0, c1, a, b)
+            out.append((f'{r["name"]}_guardrail_{side}', rc, float(g.get('height', 0.3))))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -146,28 +199,25 @@ def block(name, rc, z0, height, color):
                    (x1 - x0, y1 - y0, height), color)
 
 
-def slab(name, axis, u_low, u_high, rising, h, across, t, e, color, surface):
-    """Placa inclinada cuja face de cima vai de (u_low, 0) a (u_high, h) ou o inverso.
+def slab(name, axis, p0, p1, across, t, e, color, surface):
+    """Placa inclinada cuja face de cima vai de p0 = (u0, z0) a p1 = (u1, z1).
 
-    A placa e prolongada e metros para baixo do chao na ponta baixa, para nao
-    deixar degrau; a ponta alta termina exatamente na borda do plano.
+    Pontas no chao (z = 0) sao prolongadas e metros para baixo do chao, para nao
+    deixar degrau; as outras terminam exatamente no ponto dado.
     """
-    run = u_high - u_low
-    th = math.atan2(h, run)
-    c, s = math.cos(th), math.sin(th)
-    if rising:   # sobe no sentido +u: baixo em u_low
-        p_low = (u_low - e * c, -e * s)
-        p_high = (u_high, h)
-        n = (-s, c)
-        ang = th
-    else:        # desce no sentido +u: baixo em u_high
-        p_low = (u_high + e * c, -e * s)
-        p_high = (u_low, h)
-        n = (s, c)
-        ang = -th
-    mid = ((p_low[0] + p_high[0]) / 2, (p_low[1] + p_high[1]) / 2)
-    cu, cz = mid[0] - t / 2 * n[0], mid[1] - t / 2 * n[1]
-    length = math.hypot(run, h) + e
+    (u0, z0), (u1, z1) = p0, p1
+    du, dz = u1 - u0, z1 - z0
+    length = math.hypot(du, dz)
+    d = (du / length, dz / length)
+    n = (-d[1], d[0])                      # normal da face de cima (aponta para cima)
+    if z0 <= 1e-9:
+        u0, z0 = u0 - e * d[0], z0 - e * d[1]
+    if z1 <= 1e-9:
+        u1, z1 = u1 + e * d[0], z1 + e * d[1]
+    length = math.hypot(u1 - u0, z1 - z0)
+    cu = (u0 + u1) / 2 - t / 2 * n[0]
+    cz = (z0 + z1) / 2 - t / 2 * n[1]
+    ang = math.atan2(dz, du)
     w0, w1 = across
     cw, width = (w0 + w1) / 2, w1 - w0
     if axis == 'x':
@@ -185,19 +235,20 @@ def ramp_xml(r, prof, rs):
           </surface>"""
     color = (0.95, 0.55, 0.1)
     across = interval(r['across'], r['name'])
-    h, e = prof['h'], 0.05
-    body = slab(r['name'] + '_start', r['axis'], prof['a'], prof['p0'], True,
-                h, across, t, e, color, surface)
-    if prof['plateau'] > 1e-6:
-        u0, u1 = prof['p0'], prof['p1']
-        w0, w1 = across
-        if r['axis'] == 'x':
-            pose, size = ((u0 + u1) / 2, (w0 + w1) / 2, h / 2, 0, 0, 0), (u1 - u0, w1 - w0, h)
-        else:
-            pose, size = ((w0 + w1) / 2, (u0 + u1) / 2, h / 2, 0, 0, 0), (w1 - w0, u1 - u0, h)
-        body += box_xml(r['name'] + '_plateau', pose, size, color, surface)
-    body += slab(r['name'] + '_end', r['axis'], prof['p1'], prof['b'], False,
-                 h, across, t, e, color, surface)
+    h, e, body = prof['h'], 0.05, ''
+    for k, (p0, p1) in enumerate(zip(prof['points'], prof['points'][1:])):
+        if p0[1] <= 1e-9 and p1[1] <= 1e-9:
+            continue                       # trecho no chao
+        if abs(p0[1] - h) < 1e-9 and abs(p1[1] - h) < 1e-9:
+            u0, u1 = p0[0], p1[0]          # plano: caixa cheia ate o chao
+            w0, w1 = across
+            if r['axis'] == 'x':
+                pose, size = ((u0 + u1) / 2, (w0 + w1) / 2, h / 2, 0, 0, 0), (u1 - u0, w1 - w0, h)
+            else:
+                pose, size = ((w0 + w1) / 2, (u0 + u1) / 2, h / 2, 0, 0, 0), (w1 - w0, u1 - u0, h)
+            body += box_xml(f'{r["name"]}_plateau', pose, size, color, surface)
+            continue
+        body += slab(f'{r["name"]}_seg{k:02d}', r['axis'], p0, p1, across, t, e, color, surface)
     return static_model(r['name'], body)
 
 
@@ -206,7 +257,10 @@ def build_world(spec):
     walls = ''.join(block(n, rc, 0.0, wall_h, (0.6, 0.6, 0.6)) for n, rc in wall_rects(spec))
     shelves = ''.join(block(n, rc, 0.0, h, (0.2, 0.35, 0.7)) for n, rc, h in shelf_rects(spec))
     pallets = ''.join(block(n, rc, 0.0, h, (0.55, 0.4, 0.2)) for n, rc, h in pallet_rects(spec))
-    ramps = ''.join(ramp_xml(r, ramp_profile(r), spec['ramp_surface']) for r in spec['ramps'])
+    segs = int(spec['ramp_surface'].get('transition_segments', 8))
+    ramps = ''.join(ramp_xml(r, ramp_profile(r, segs), spec['ramp_surface'])
+                    for r in spec['ramps'])
+    rails = ''.join(block(n, rc, 0.0, h, (0.95, 0.85, 0.1)) for n, rc, h in guardrail_rects(spec))
     sx, sy = float(spec['hall']['size_x']), float(spec['hall']['size_y'])
 
     return f"""<?xml version="1.0"?>
@@ -237,6 +291,7 @@ def build_world(spec):
 {static_model('walls', walls)}
 {static_model('shelves', shelves)}
 {static_model('pallets', pallets)}
+{static_model('guardrails', rails) if rails else ''}
 {ramps}
   </world>
 </sdf>
@@ -257,6 +312,7 @@ def build_map(spec):
     obstacles = [rc for _, rc in wall_rects(spec)]
     obstacles += [rc for _, rc, _ in shelf_rects(spec)]
     obstacles += [rc for _, rc, _ in pallet_rects(spec)]
+    obstacles += [rc for _, rc, _ in guardrail_rects(spec)]
 
     # "outline": so a borda do obstaculo e ocupada e o interior fica desconhecido,
     # como num mapa feito por SLAM. Com o interior cheio, o modelo likelihood_field
@@ -314,6 +370,7 @@ def check_stations(spec, stations):
     obstacles = [(n, rc) for n, rc in wall_rects(spec)]
     obstacles += [(n, rc) for n, rc, _ in shelf_rects(spec)]
     obstacles += [(n, rc) for n, rc, _ in pallet_rects(spec)]
+    obstacles += [(n, rc) for n, rc, _ in guardrail_rects(spec)]
     for s in stations['stations']:
         for n, (x0, x1, y0, y1) in obstacles:
             if x0 <= s['x'] <= x1 and y0 <= s['y'] <= y1:
@@ -339,7 +396,8 @@ def main(argv=None):
 
     try:
         spec = load_spec(args.spec)
-        profiles = [(r['name'], ramp_profile(r)) for r in spec['ramps']]
+        segs = int(spec['ramp_surface'].get('transition_segments', 8))
+        profiles = [(r['name'], ramp_profile(r, segs)) for r in spec['ramps']]
         world = build_world(spec)
         pgm, meta, (w, h) = build_map(spec)
         stations = build_stations(spec)
@@ -349,8 +407,10 @@ def main(argv=None):
 
     print(f'Especificacao: {args.spec}')
     for name, p in profiles:
-        print(f'  {name}: subida {p["l0"]:.3f} m, plano {p["plateau"]:.3f} m, '
-              f'descida {p["l1"]:.3f} m, altura {p["h"]:.3f} m')
+        print(f'  {name}: altura {p["h"]:.3f} m, rampas retas de {p["l0"]:.3f} m e '
+              f'{p["l1"]:.3f} m, concordancias de {p["lt"]:.3f} m, plano reto de '
+              f'{p["plateau"]:.3f} m, {p["n_segments"]} segmentos, '
+              f'inclinacao maxima {p["max_slope_deg"]:.2f} graus')
     print(f'  mapa: {w} x {h} celulas de {meta["resolution"]} m')
 
     out = args.out_dir
