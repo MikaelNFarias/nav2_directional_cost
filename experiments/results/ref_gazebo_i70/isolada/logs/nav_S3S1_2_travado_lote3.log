@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/home/mikael/Desktop/tcc_2.0/src/nav2_directional_cost/experiments/scripts/gazebo_ref_i70.py", line 115, in <module>
+    sys.exit(main())
+  File "/home/mikael/Desktop/tcc_2.0/src/nav2_directional_cost/experiments/scripts/gazebo_ref_i70.py", line 73, in main
+    nav.waitUntilNav2Active()
+  File "/opt/ros/humble/lib/python3.10/site-packages/nav2_simple_commander/robot_navigator.py", line 313, in waitUntilNav2Active
+    self._waitForNodeToActivate(localizer)
+  File "/opt/ros/humble/lib/python3.10/site-packages/nav2_simple_commander/robot_navigator.py", line 545, in _waitForNodeToActivate
+    rclpy.spin_until_future_complete(self, future)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 256, in spin_until_future_complete
+    executor.spin_until_future_complete(future, timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 337, in spin_until_future_complete
+    self.spin_once_until_future_complete(future, timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 819, in spin_once_until_future_complete
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 801, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 784, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 681, in _wait_for_ready_callbacks
+    wait_set.wait(timeout_nsec)
+KeyboardInterrupt

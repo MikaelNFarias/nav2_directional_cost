@@ -680,6 +680,46 @@ ros2 run directional_cost_experiments run_experiment experiments/config/E7_lambd
   - grava `experiments/results/E7_lambda/limiar_contramao.csv` e
     `docs/evidencias/I10.6/limiar.md`.
 
+## MPPI e referência no Gazebo (I7.0)
+
+O modo de navegação completa (`nav2_params_burger.yaml`) passou do DWB para o MPPI
+(`nav2_mppi_controller` do Humble, o binário instalado).
+
+- **Fonte dos valores:** o exemplo do README do nav2_mppi_controller, ramo humble. Segundo esse
+  README, os valores padrão foram ajustados para AMRs pequenos como o TurtleBot. O
+  turtlebot3_navigation2 não tem configuração de MPPI.
+- **Diferenças em relação ao exemplo** (comentadas no YAML):
+  - `vx_max` 0,26, `vx_min` 0 e `wz_max` 1,0: os limites do DWB anterior, sem ré;
+  - 20 Hz, com `model_dt` = 0,05;
+  - `consider_footprint: false` no CostCritic, porque o robô é circular (diário P31).
+- **Planejamento:** o `nav2_params_burger_planning.yaml` foi regenerado; só o controlador
+  mudou.
+
+Referência: Smac original, campo desligado, MPPI sem crítico novo. São 3 navegações de cada
+par S1→S3, S3→S1, S2→S4 e S4→S2, uma por lançamento, com o robô nascendo na estação de
+início. Comandos (da raiz do repositório, workspace carregado):
+
+```bash
+bash experiments/scripts/gazebo_ref_isolada_i70.sh
+python3 experiments/scripts/gazebo_ref_metrics_i70.py
+python3 experiments/scripts/gazebo_ref_falhas_i70.py
+```
+
+- **O lote** (`gazebo_ref_isolada_i70.sh`, que chama `gazebo_ref_i70.py --pair`):
+  - antes de cada lançamento, confere com `ros2 node list` se sobrou algum nó de simulação
+    anterior e encerra as sobras pelo PID (`logs/pre_<execução>.log`);
+  - se o objetivo não for enviado em 180 s, relança, até 3 tentativas (diário P34);
+  - grava um rosbag por navegação em `experiments/results/ref_gazebo_i70/isolada/bags/`.
+- **As métricas** (`metricas.csv` e `docs/evidencias/I7.0/referencia_gazebo.md`):
+  - usam a pose verdadeira: o `/gazebo/model_states`; nos bags anteriores à inclusão dele,
+    o `/odom` do Gazebo, conferido contra o model_states;
+  - o AMCL entra só como erro de localização.
+- **As falhas do S2↔S4** (`falhas_s2s4.csv` e `docs/evidencias/I7.0/falhas_s2s4.md`):
+  posição, parte da lombada, obstáculo fantasma e AMCL.
+- **A tentativa encadeada** (um lançamento para tudo, diário P32) ficou em `encadeada/`.
+- **A análise** de como escrever o crítico direcional no MPPI está em
+  `docs/analise_mppi.md`.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

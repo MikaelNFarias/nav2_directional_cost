@@ -904,3 +904,188 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Situação:** registrado. A fórmula descreve bem o comportamento; o erro dela é da ordem
   de 0,5 m no limiar.
 - **Evidência:** `docs/evidencias/I10.6/limiar.md`.
+
+## P31. MPPI derrubou o container do Nav2 com `consider_footprint: true`
+
+- **Data:** 2026-12-15 (I7.0)
+- **O que aconteceu:** no primeiro lançamento com o MPPI, o controller_server avisou
+  "Inconsistent configuration in collision checking" e, logo depois, o container do Nav2
+  caiu (SIGSEGV dentro do Magick; o processo terminou com código -6). O navegador ficou
+  esperando o `amcl/get_state` para sempre.
+- **Causa:** o exemplo de configuração do README do nav2_mppi_controller (ramo humble) usa
+  `consider_footprint: true` no CostCritic. O Burger deste trabalho é circular: o costmap usa
+  `robot_radius` e não tem `footprint`. O crítico tenta checar colisão por footprint sem ter um.
+- **O que foi feito:**
+  - Os processos do lançamento foram parados pelo PID e a saída parcial foi apagada (não
+    havia nenhuma navegação).
+  - `consider_footprint` voltou a `false`, o padrão da tabela de parâmetros do mesmo README,
+    com o motivo comentado no `nav2_params_burger.yaml`. É uma escolha de configuração para
+    um robô circular, não um ajuste de resultado.
+- **Verificação:** os lançamentos seguintes carregaram os 8 críticos e navegaram (S1↔S3 com
+  sucesso em todas as repetições).
+- **Evidências:** `docs/evidencias/I7.0/sim_queda_consider_footprint.log`.
+- **Situação:** resolvido.
+
+## P32. Referência encadeada: S4→S2 travou na lombada e as execuções seguintes herdaram o erro
+
+- **Data:** 2026-12-15 (I7.0)
+- **O que aconteceu:** a primeira tentativa da referência no Gazebo usou um único lançamento
+  para as 13 navegações. Cada navegação partia de onde a anterior parou.
+  - S1↔S3 (3 + 3) e S2→S4 rep 1: sucesso.
+  - S4→S2 rep 1: o robô parou no topo da lombada do corredor C, em x = 6,78, a 0,2 m da
+    descida de 10°. A primeira falha de progresso do controlador aconteceu aos 44,2 s.
+    - Nos 10 s anteriores, o robô andou 0,26 m e a inclinação variou de −11° a +22°: ele
+      balançava no topo.
+    - Na falha, o erro do AMCL era de 0,07 m. O AMCL só passou de 0,5 m aos 72,9 s, depois
+      das recuperações (2 spin, 1 backup, 1 wait).
+    - Em seguida vieram 7 recusas "Starting point in lethal space". Em todas, a pose do AMCL
+      caía numa célula letal do próprio mapa estático, ou seja, era erro de localização junto
+      à parede.
+    - A tarefa terminou em falha aos 104,5 s, com o AMCL a 1,48 m da pose verdadeira.
+  - S2→S4 e S4→S2, reps 2 e 3 (execuções 09–12): todas começaram com o robô ainda parado na
+    lombada e com o AMCL errado em cerca de 1,5 m. Falharam em 26–35 s sem receber nenhum
+    plano ("no valid path found").
+  - Mesmo nas navegações com sucesso, o AMCL se atrasou ao longo do corredor A:
+    - erro de até 0,64 m (S1→S3 rep 1);
+    - com isso, a parada final ficou a 0,31 m do objetivo verdadeiro, acima da tolerância
+      de 0,25 m. O robô para pelo AMCL, não pela pose verdadeira (o mesmo do P8).
+  - Houve 1 aviso "Control loop missed its desired rate" no controller_server, durante a
+    falha.
+- **Causa:**
+  - O procedimento encadeado propaga uma falha para as navegações seguintes. É um defeito do
+    procedimento, não do MPPI.
+  - O travamento inicial foi na lombada. A hipótese que registrei na hora, obstáculos
+    fantasmas do LiDAR com o robô inclinado (P3), não pode ser conferida nesses bags, que não
+    têm `/scan` nem costmap. O que dá para afirmar:
+    - o robô travou com o AMCL ainda certo;
+    - as recusas de "partida letal" vieram depois, com o AMCL já errado.
+  - Ver P35.
+- **O que foi feito:**
+  - A referência passou a ser isolada: um lançamento por navegação, com o robô nascendo na
+    estação de início (`gazebo_ref_isolada_i70.sh`).
+  - Os resultados encadeados ficaram em `experiments/results/ref_gazebo_i70/encadeada/` como
+    evidência e não entram na tabela da referência.
+  - A falha da lombada não foi corrigida.
+- **Verificação:** `docs/evidencias/I7.0/referencia_gazebo_encadeada.md` e
+  `docs/evidencias/I7.0/falhas_s2s4_encadeada.md`. Os dois arquivos foram regenerados com
+  os scripts finais (pose verdadeira = `/odom` do Gazebo, que nesses bags é a única fonte).
+- **Situação:** procedimento substituído; a falha na lombada continua (P35).
+
+## P33. Lote isolado preso: `kill -INT` não derrubava o `ros2 launch`
+
+- **Data:** 2026-12-16 (I7.0)
+- **O que aconteceu:**
+  - O lote isolado parou depois da primeira navegação (S1→S3 rep 1, às 20:02 de
+    2026-12-15) e ficou cerca de 10 h 50 min esperando o `ros2 launch` encerrar.
+  - Ao derrubar o launch com SIGTERM, o gzserver, o robot_state_publisher e o container do
+    Nav2 ficaram órfãos e tiveram de ser encerrados pelo PID.
+- **Causa:** erro no script de lote.
+  - Num bash não interativo, os processos postos em segundo plano com `&` nascem com SIGINT e
+    SIGQUIT ignorados. O `/proc/<pid>/status` do launch mostrava `SigIgn` com esses dois
+    sinais.
+  - Assim, o `kill -INT` do script não tinha efeito e o `wait` não terminava.
+- **O que foi feito:**
+  - `set -m` (controle de jobs) no `gazebo_ref_isolada_i70.sh`: com ele, o launch recebe
+    SIGINT normalmente e fica no próprio grupo de processos.
+  - Se o launch não encerrar em 60 s, o script manda SIGTERM ao grupo.
+  - O script também passou a pular as execuções que já estão no `runs.csv`.
+- **Verificação:** depois da correção, cada lançamento encerrou com SIGINT antes do seguinte.
+- **Situação:** resolvido.
+
+## P34. Travamentos na inicialização: navegador esperando o `amcl/get_state` para sempre
+
+- **Data:** 2026-12-16 (I7.0)
+- **O que aconteceu:**
+  - Em 4 de 9 lançamentos do lote isolado, o navegador (`BasicNavigator.waitUntilNav2Active`)
+    ficou preso antes de enviar o objetivo:
+    - S1S3_2: 3 lançamentos seguidos;
+    - S3S1_2: 1 lançamento.
+  - O sintoma é sempre o mesmo. Logo depois de "Managed nodes are active", o AMCL registra
+    "failed to send response to /amcl/get_state (timeout): client will not receive
+    response". O BasicNavigator espera essa resposta sem prazo.
+  - O primeiro travamento (06:57) ficou cerca de 1 h parado até ser notado.
+- **Causa:** não comprovada; o que foi observado:
+  - **Nós sobrando:** havia 3 nós `/publish_stations` vivos no mesmo domínio ROS (69).
+    - Eram processos órfãos (pai = systemd do usuário), iniciados em 2026-12-15 entre
+      11:37 e 11:44, de lançamentos anteriores do `publish_stations.py`.
+    - Não havia AMCL duplicado nem outro nó de simulação.
+  - **Antes e depois:**
+    - com os órfãos vivos: 4 travamentos em 9 lançamentos (os primeiros 4 passaram);
+    - depois de encerrá-los: 0 travamentos em 7 lançamentos, sempre sem nenhum nó no grafo
+      antes do lançamento.
+    - A coincidência é forte, mas 7 lançamentos não bastam para afirmar a causa.
+    - O mecanismo provável é o pedido de estado chegar antes de a descoberta entre o
+      serviço do AMCL e o cliente terminar. É uma resposta de serviço do Fast DDS perdida
+      por tempo, e mais participantes no domínio atrasam a descoberta.
+  - **Memória compartilhada:** em `/dev/shm` havia arquivos de memória compartilhada do
+    Fast DDS de processos encerrados desde 2026-12-15 (`fastrtps_port246xx`). Não foram
+    apagados, para não misturar duas mudanças.
+- **O que foi feito:**
+  - Os 3 órfãos foram encerrados pelo PID.
+  - O `gazebo_ref_isolada_i70.sh` passou a:
+    - antes de cada lançamento, conferir com `ros2 node list` (sem daemon) se sobrou algum
+      nó e encerrar pelo PID os processos de simulação que sobrarem, com registro em
+      `logs/pre_<execução>.log`;
+    - se o objetivo não for enviado em 180 s, derrubar e relançar, até 3 tentativas, e
+      guardar os logs da tentativa travada como `*_travadoN.log`;
+    - se um travamento ocorrer sem nós sobrando, usar um ROS_DOMAIN_ID próprio por
+      tentativa (80, 81, …). Isso não chegou a ser necessário.
+  - O S3S1_2 que estava travado foi descartado e refeito.
+- **Verificação:** nos 7 lançamentos depois da mudança, todos os `pre_*.log` registram
+  "nenhum nó no grafo", e todos enviaram o objetivo na primeira tentativa.
+- **Evidências:**
+  - os logs dos travamentos: `experiments/results/ref_gazebo_i70/isolada/logs/` (`sim_S1S3_2_travado_lote2.log`,
+    `sim_S1S3_2_travado1.log`, `sim_S1S3_2_travado2.log` e `sim_S3S1_2_travado_lote3.log`, cada um com o seu `nav_*`);
+  - as checagens: `pre_*.log`.
+- **Situação:** contornado (checagem de nós e nova tentativa automática). A causa fica
+  como hipótese.
+- **Também nesta etapa:**
+  - os bags passaram a gravar a pose verdadeira (`/gazebo/model_states`) a partir de
+    S3S1_2, e o `/scan` e os costmaps a partir de S2S4_2;
+  - os 5 bags anteriores (S1S3_1, S3S1_1, S2S4_1, S4S2_1, S1S3_2) não têm a pose
+    verdadeira e não foram refeitos;
+  - nesses 5, a métrica usa o `/odom` do Gazebo. Nas 7 execuções que têm as duas fontes,
+    a diferença entre o `/odom` e a pose verdadeira foi de no máximo 0,014 m.
+
+## P35. MPPI na lombada do corredor C: S4→S2 falhou 3 de 3, S2→S4 1 de 3
+
+- **Data:** 2026-12-16 (I7.0)
+- **O que aconteceu** (referência isolada, um lançamento por navegação; MPPI sem crítico
+  novo; detalhes em `docs/evidencias/I7.0/falhas_s2s4.md`):
+  - S4→S2 falhou nas 3 repetições, sempre na descida de 10° (lado oeste) ou logo acima dela:
+    - rep 1: falha de progresso aos 61,2 s em x = 6,36, na rampa de 10°;
+    - rep 2: o planejador recusou planos ("no valid path found") a partir de 53,4 s, com o
+      robô no topo, em x = 7,01;
+    - rep 3: falha de progresso aos 45,0 s em x = 6,48, na rampa de 10°.
+  - S2→S4 falhou na rep 1, por falha de progresso aos 78,2 s em x = 8,49, na rampa de 5°
+    (lado leste). As reps 2 e 3 tiveram sucesso. A rep 3 demorou 76 s e se afastou 0,43 m do
+    plano.
+  - Nas falhas de progresso, o robô andou 0,14–0,25 m nos 10 s anteriores e a inclinação
+    variou de cerca de −11° a +23°: ele balança na transição da rampa sem avançar.
+  - Depois vêm as recuperações (2 spin, 1 backup, 1 wait em todas). O AMCL passa de 0,5 m
+    de erro entre 43,5 s e 92,2 s e chega a 1,5–1,9 m. Seguem recusas "Starting point in
+    lethal space", nas quais a pose do AMCL cai numa célula letal do próprio mapa estático
+    (erro de localização junto à parede), e a tarefa termina em falha.
+- **Causa:**
+  - **Obstáculo fantasma (P3), visto diretamente nos costmaps de S4S2_2 e S4S2_3:**
+    - com o robô inclinado numa rampa, o LiDAR acerta o chão adiante e o costmap global
+      marca uma faixa letal atravessando o corredor C (y 6,98–7,43, toda a largura livre),
+      em lugares onde o mapa estático tem custo 0;
+    - aparece uma faixa em x ≈ 10,4 ao subir a rampa de 5° e outra em x ≈ 3,9–5,0 ao
+      descer a de 10°;
+    - em S4S2_2, aos 51 s, as faixas cobriam x 4,0–10,3: o corredor ficou fechado nos dois
+      sentidos e o planejador não achou caminho;
+    - em S4S2_3, na falha, havia 79 células fantasmas no global (a mais próxima a 0,14 m do
+      robô) e 18 no local.
+  - **Balanço:** o robô balança na transição de 10° (inclinação até 23°). Não está claro se
+    o MPPI provoca o balanço ou só não consegue vencê-lo.
+  - **AMCL:** diverge depois das recuperações feitas sobre a rampa. Isso é consequência, não
+    causa: na primeira falha o erro ainda era de 0,32–0,70 m.
+  - Nas reps 1 de S2S4 e S4S2 não há costmap gravado. A posição e o padrão são os mesmos,
+    mas o obstáculo fantasma nelas é inferido, não visto.
+- **O que foi feito:** nada para corrigir, como pedido. A falha da lombada fica registrada
+  como limitação da referência no modo de navegação completa.
+- **Verificação:** `experiments/results/ref_gazebo_i70/isolada/falhas_s2s4.csv` e
+  `docs/evidencias/I7.0/falhas_s2s4.md`, gerados por `gazebo_ref_falhas_i70.py`.
+- **Situação:** aberto. Isso afeta a comparação do crítico direcional no corredor C: a
+  falha acontece sem o crítico, então não deve ser atribuída a ele.
