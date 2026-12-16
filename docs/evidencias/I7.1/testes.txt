@@ -1,0 +1,36 @@
+[==========] Running 12 tests from 3 test suites.
+[----------] Global test environment set-up.
+[----------] 7 tests from DirectionalScore
+[ RUN      ] DirectionalScore.StraightWithArrowIsZero
+[       OK ] DirectionalScore.StraightWithArrowIsZero (1 ms)
+[ RUN      ] DirectionalScore.StraightAgainstArrowIsLambdaKappaC0L
+[       OK ] DirectionalScore.StraightAgainstArrowIsLambdaKappaC0L (38 ms)
+[ RUN      ] DirectionalScore.PerpendicularIsHalf
+[       OK ] DirectionalScore.PerpendicularIsHalf (0 ms)
+[ RUN      ] DirectionalScore.PointsGoToMapFrame
+[       OK ] DirectionalScore.PointsGoToMapFrame (1 ms)
+[ RUN      ] DirectionalScore.ZeroLengthSegmentsDoNotCount
+[       OK ] DirectionalScore.ZeroLengthSegmentsDoNotCount (0 ms)
+[ RUN      ] DirectionalScore.EmptyFieldIsZero
+[       OK ] DirectionalScore.EmptyFieldIsZero (2 ms)
+[ RUN      ] DirectionalScore.GridCheckLikeSmac
+[       OK ] DirectionalScore.GridCheckLikeSmac (1 ms)
+[----------] 7 tests from DirectionalScore (43 ms total)
+[----------] 4 tests from DirectionalCriticPlugin
+[ RUN      ] DirectionalCriticPlugin.DisabledByDefaultAddsNothing
+[       OK ] DirectionalCriticPlugin.DisabledByDefaultAddsNothing (19 ms)
+[ RUN      ] DirectionalCriticPlugin.ExplicitlyDisabledAddsNothing
+[       OK ] DirectionalCriticPlugin.ExplicitlyDisabledAddsNothing (9 ms)
+[ RUN      ] DirectionalCriticPlugin.ZeroWeightAddsNothing
+[       OK ] DirectionalCriticPlugin.ZeroWeightAddsNothing (9 ms)
+[ RUN      ] DirectionalCriticPlugin.EnabledAddsWeightedCostAfterGridCheck
+[       OK ] DirectionalCriticPlugin.EnabledAddsWeightedCostAfterGridCheck (8 ms)
+[----------] 4 tests from DirectionalCriticPlugin (45 ms total)
+[----------] 1 test from DirectionalCriticTiming
+[ RUN      ] DirectionalCriticTiming.Score2000x56Warehouse
+[tempo] score 2000 x 56 no field_warehouse: min 2.820 ms, mediana 3.096 ms, p95 3.281 ms, max 4.952 ms (200 repeticoes); pontos com campo nao nulo: 100.0%; soma D = 1809.299
+[       OK ] DirectionalCriticTiming.Score2000x56Warehouse (632 ms)
+[----------] 1 test from DirectionalCriticTiming (632 ms total)
+[----------] Global test environment tear-down
+[==========] 12 tests from 3 test suites ran. (720 ms total)
+[  PASSED  ] 12 tests.

@@ -30,17 +30,42 @@ def load_station(stations_file, name):
     return stations[name]
 
 
-def params_with_initial_pose(params_file, station, directional_field=None):
+# Sondas (I7.1): uma antes de tudo e uma depois de cada critico do MPPI.
+def with_probes(critics, follow, probe_file):
+    out = ['CostProbe0']
+    follow['CostProbe0'] = {'enabled': True, 'label': 'inicio', 'file': probe_file}
+    for k, c in enumerate(critics, start=1):
+        out += [c, f'CostProbe{k}']
+        follow[f'CostProbe{k}'] = {'enabled': True, 'label': c}
+    if len(critics) > 9:
+        raise RuntimeError('mppi_probe_file: ha so 10 sondas (CostProbe0..9)')
+    return out
+
+
+def params_with_initial_pose(params_file, station, directional_field=None, field_file=None,
+                             mppi_directional=False, mppi_probe_file=''):
     """Copia o arquivo de parametros com a pose inicial do AMCL igual a estacao.
 
     directional_field: se dado, liga o custo direcional do planejador GridBased
     (directional_cost.enabled = true) com esse arquivo de campo.
+    field_file: arquivo do campo dado ao DirectionalCritic do MPPI (se ele estiver na
+    configuracao); mppi_directional liga o critico; mppi_probe_file poe as sondas
+    CostProbe entre os criticos, gravando nesse CSV (so para medir).
     """
     with open(params_file) as f:
         params = yaml.safe_load(f)
     if directional_field:
         grid = params['planner_server']['ros__parameters']['GridBased']
         grid['directional_cost'] = {'enabled': True, 'field_file': directional_field}
+    follow = params.get('controller_server', {}).get('ros__parameters', {}).get('FollowPath', {})
+    if 'DirectionalCritic' in follow:
+        follow['DirectionalCritic']['field_file'] = field_file or ''
+        if mppi_directional:
+            follow['DirectionalCritic']['enabled'] = True
+    elif mppi_directional:
+        raise RuntimeError('mppi_directional:=true, mas o FollowPath nao tem DirectionalCritic')
+    if mppi_probe_file:
+        follow['critics'] = with_probes(follow['critics'], follow, mppi_probe_file)
     amcl = params.setdefault('amcl', {}).setdefault('ros__parameters', {})
     amcl['set_initial_pose'] = True
     amcl['initial_pose'] = {'x': float(station['x']), 'y': float(station['y']),
@@ -83,7 +108,11 @@ def robot_and_nav2(context):
             'nav2_params_burger_planning.yaml' if planning else 'nav2_params_burger.yaml')
     directional = LaunchConfiguration('directional_cost').perform(context).lower() == 'true'
     field_file = os.path.abspath(LaunchConfiguration('field_file').perform(context))
-    params_file = params_with_initial_pose(params_file, station, field_file if directional else None)
+    mppi_directional = LaunchConfiguration('mppi_directional').perform(context).lower() == 'true'
+    probe_file = LaunchConfiguration('mppi_probe_file').perform(context)
+    params_file = params_with_initial_pose(
+        params_file, station, field_file if directional else None, field_file,
+        mppi_directional, os.path.abspath(probe_file) if probe_file else '')
 
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -152,6 +181,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'directional_cost', default_value='false',
             description='true: liga o custo direcional do Smac 2D (GridBased) com o field_file'),
+        DeclareLaunchArgument(
+            'mppi_directional', default_value='false',
+            description='true: liga o DirectionalCritic do MPPI (FollowPath) com o field_file'),
+        DeclareLaunchArgument(
+            'mppi_probe_file', default_value='',
+            description='CSV: poe as sondas CostProbe entre os criticos do MPPI (so para medir)'),
         DeclareLaunchArgument(
             'show_field', default_value='false',
             description='true: sobe o field_visualizer (setas do campo e q no RViz)'),

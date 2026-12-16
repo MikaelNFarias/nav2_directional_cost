@@ -22,7 +22,7 @@ Por navegacao medida (runs.csv, medida = 1), tudo com a pose verdadeira:
 Medida separada, so de localizacao: erro do AMCL = distancia entre /amcl_pose e a pose
 verdadeira no mesmo instante (maior e medio).
 
-Grava <dir>/metricas.csv e docs/evidencias/I7.0/referencia_gazebo.md.
+Grava <dir>/metricas.csv e docs/evidencias/<evid>/<md> (padrao I7.0/referencia_gazebo.md).
 Rodar com o workspace carregado (usa rosbag2_py).
 """
 import argparse
@@ -122,7 +122,8 @@ def seg_dist(p, pts):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--dir', default=os.path.join(REPO, 'experiments', 'results', 'ref_gazebo_i70', 'isolada'))
-    ap.add_argument('--md', default='referencia_gazebo.md', help='nome do resumo em docs/evidencias/I7.0/')
+    ap.add_argument('--md', default='referencia_gazebo.md', help='nome do resumo em docs/evidencias/<evid>/')
+    ap.add_argument('--evid', default='I7.0', help='pasta em docs/evidencias/ (padrao I7.0)')
     ap.add_argument('--titulo', default='isolada: um lancamento do Gazebo por navegacao, robo nascido na estacao de inicio')
     args = ap.parse_args()
     fld = load_field(os.path.join(REPO, 'directional_cost_bringup', 'config', 'field_warehouse.yaml'))
@@ -184,7 +185,8 @@ def main():
 
     def f3(v):
         return '-' if isinstance(v, float) and math.isnan(v) else f'{v:.3f}'
-    md = ['# Referencia no Gazebo (I7.0)', '',
+    titulo = 'Referencia no Gazebo (I7.0)' if args.evid == 'I7.0' else f'Navegacoes no Gazebo ({args.evid})'
+    md = [f'# {titulo}', '',
           'Gerado por `experiments/scripts/gazebo_ref_metrics_i70.py` a partir dos rosbags de',
           '`experiments/results/ref_gazebo_i70/<execucoes>/bags/`. Modo de navegacao completa, Smac 2D original (campo',
           'desligado), controlador MPPI sem critico novo. Tempo de simulacao.', '',
@@ -217,8 +219,8 @@ def main():
         md.append(f'| {par} | {len(ok)} de {len(g)} | {mean("tempo_s", ok)} | {mean("distancia_m", ok)} | '
                   f'{mean("afastamento_max_m", ok)} | {mean("contramao_trajeto_m", ok)} | {mean("erro_amcl_max_m", g)} |')
     md.append('')
-    os.makedirs(os.path.join(REPO, 'docs', 'evidencias', 'I7.0'), exist_ok=True)
-    with open(os.path.join(REPO, 'docs', 'evidencias', 'I7.0', args.md), 'w') as f:
+    os.makedirs(os.path.join(REPO, 'docs', 'evidencias', args.evid), exist_ok=True)
+    with open(os.path.join(REPO, 'docs', 'evidencias', args.evid, args.md), 'w') as f:
         f.write('\n'.join(md))
     print('\n'.join(md))
 

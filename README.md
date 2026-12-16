@@ -720,6 +720,54 @@ python3 experiments/scripts/gazebo_ref_falhas_i70.py
 - **A análise** de como escrever o crítico direcional no MPPI está em
   `docs/analise_mppi.md`.
 
+## Crítico direcional do MPPI (I7.1)
+
+O pacote `directional_cost_mppi_critic` é um plugin do `nav2_mppi_controller` do Humble,
+derivado de `mppi::critics::CriticFunction`, que usa a biblioteca `directional_cost_cpp`. Ele
+fica **desligado por padrão**.
+
+- **A conta** (`include/directional_cost_mppi_critic/directional_score.hpp`): para cada
+  trajetória amostrada, D = Σ [C(u_k; c0'_k) − c0'_k]·Δs_k.
+  - u_k e Δs_k vêm do deslocamento entre pontos consecutivos, não do yaw.
+  - C é avaliado na célula de destino do trecho.
+  - Os pontos vão ao frame do mapa pela transformada odom→map, lida uma vez por ciclo.
+  - O campo é indexado pela grade do costmap global, como no Smac.
+  - c0 = 1 + w·m/252, com m do costmap local no ponto, e c0' = c0 (1 + γ b).
+  - Trechos com Δs < 0,1 mm não contam.
+  - O crítico soma (cost_weight·D)^cost_power ao custo da trajetória.
+- **Conferência de grade:** a mesma do Smac (tamanho, resolução em float32 e origem). Como o
+  controlador não tem o costmap global, o crítico assina `/global_costmap/costmap`
+  (transient local).
+  - Até a conferência, ele não soma nada.
+  - Se a grade for diferente, a navegação é abortada (`nav2_core::PlannerException`).
+- **Parâmetros** (`FollowPath.DirectionalCritic`): `enabled` (false), `field_file`,
+  `cost_weight` (1,0, provisório), `cost_power` (1), `cost_travel_multiplier` (2,0, o mesmo
+  do Smac), `map_frame`, `grid_topic` e `report_period`.
+  - A classe base do MPPI lê `enabled` com padrão true; o crítico troca esse padrão para
+    false.
+- **ABI:** o MPPI instalado foi compilado com `XTENSOR_USE_XSIMD` e alinhamento de 32 bytes.
+  O pacote compila com as mesmas definições (`-mavx2 -mfma`) e confere isso com
+  `static_assert`.
+- **Sondas:** `CostProbe0..9` são críticos que não somam nada. Elas gravam num CSV o que cada
+  crítico somou e quanto tempo levou, e só entram com `mppi_probe_file:=<csv>`.
+
+Na configuração, o crítico está na lista do `FollowPath` depois do CostCritic, com
+`enabled: false`. O launch preenche o `field_file` com o arquivo do argumento `field_file`, e
+`mppi_directional:=true` liga o crítico.
+
+```bash
+colcon build --packages-select directional_cost_mppi_critic
+colcon test --packages-select directional_cost_mppi_critic   # testes e tempo do score
+bash experiments/scripts/gazebo_critic_i71.sh   # desligado, ligado (S1->S3) e ligado com sondas (S1->S3, S3->S1)
+python3 experiments/scripts/gazebo_ref_metrics_i70.py --dir experiments/results/mppi_critic_i71/<execução> --evid I7.1 --md metricas_<execução>.md
+python3 experiments/scripts/gazebo_critic_i71_resumo.py      # docs/evidencias/I7.1/navegacoes.md
+```
+
+A saída dos testes, com o tempo do score, está em `docs/evidencias/I7.1/testes.txt`. As
+execuções ficam em `experiments/results/mppi_critic_i71/`. O resumo
+(`docs/evidencias/I7.1/navegacoes.md`) compara as navegações com a referência do I7.0 e mostra a
+magnitude de cada crítico por ciclo, com os ciclos dentro e fora do corredor A separados.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

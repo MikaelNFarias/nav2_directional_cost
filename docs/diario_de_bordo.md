@@ -1089,3 +1089,43 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
   `docs/evidencias/I7.0/falhas_s2s4.md`, gerados por `gazebo_ref_falhas_i70.py`.
 - **Situação:** aberto. Isso afeta a comparação do crítico direcional no corredor C: a
   falha acontece sem o crítico, então não deve ser atribuída a ele.
+
+## P36. O container do Nav2 aborta ao ser encerrado
+
+- **Data:** 2026-12-16 (I7.1)
+- **O que aconteceu:**
+  - Em todos os lançamentos do I7.0 e do I7.1, ao derrubar a simulação com SIGINT depois da
+    navegação, o launch registra `[ERROR] process has died [..., exit code -6]` do
+    `component_container_isolated`.
+  - Isso acontece depois de "Goal succeeded" e do envio do SIGINT, também nas execuções sem o
+    DirectionalCritic (referência do I7.0) e com ele desligado.
+- **Causa:** não investigada. O código −6 é SIGABRT durante a destruição dos nós do Nav2 no
+  desligamento.
+- **O que foi feito:** nada. Não afeta as navegações, que já terminaram quando o erro aparece,
+  nem os bags, que são fechados pelo navegador antes do SIGINT.
+- **Verificação:**
+  - O erro aparece em 15 dos 16 logs `sim_*.log` do I7.0 isolado (contando os travados) e nos
+    5 do I7.1, sempre depois da linha "user interrupted with ctrl-c (SIGINT)".
+  - A exceção é o S1S3_1 do I7.0, cuja simulação foi encerrada à força pelo PID no
+    travamento do P33.
+- **Situação:** registrado; fica como ruído conhecido nos logs.
+
+## P37. Dois tropeços de procedimento no I7.1, sem efeito nos resultados
+
+- **Data:** 2026-12-16 (I7.1)
+- **O que aconteceu:**
+  - Editei o `gazebo_critic_i71.sh` enquanto ele rodava. O bash lê o script aos poucos e, ao
+    chegar ao trecho alterado, acusou erro de sintaxe (código 2) depois das três navegações
+    planejadas. Nenhuma navegação a mais foi lançada.
+  - A primeira execução com sondas (S1→S3) foi feita antes de o CSV das sondas ganhar o
+    instante e a pose do robô. Sem a pose, não dá para separar os ciclos do corredor A.
+- **Causa:** a especificação ganhou o acréscimo de medir S3→S1 e separar os ciclos do
+  corredor A no meio da execução.
+- **O que foi feito:**
+  - A execução sem pose ficou em `experiments/results/mppi_critic_i71/ligado_sondas_sem_pose/`
+    (e `docs/evidencias/I7.1/metricas_ligado_sondas_sem_pose.md`), fora do resumo.
+  - As sondas passaram a gravar o tempo e a pose, e as execuções com sondas foram refeitas
+    para S1→S3 e S3→S1.
+- **Verificação:** as 5 navegações do I7.1 tiveram sucesso; os `pre_*.log` mostram nenhum nó
+  sobrando antes de cada lançamento.
+- **Situação:** resolvido.

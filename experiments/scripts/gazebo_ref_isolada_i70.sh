@@ -13,12 +13,16 @@
 # passam a usar um ROS_DOMAIN_ID proprio por tentativa (80, 81, ...), registrado no mesmo log.
 # Uso (da raiz do repositorio, workspace carregado):
 #   bash experiments/scripts/gazebo_ref_isolada_i70.sh [saida] [repeticoes]
+# Variaveis de ambiente (I7.1): PARES (padrao "S1S3 S3S1 S2S4 S4S2") e LAUNCH_EXTRA
+# (argumentos a mais para o simulation.launch.py, ex. "mppi_directional:=true").
 set -u
 # controle de jobs: sem ele, o bash nao interativo lanca os processos em segundo plano com
 # SIGINT ignorado e o ros2 launch nao encerra com kill -INT (diario P33)
 set -m
 OUT=${1:-experiments/results/ref_gazebo_i70/isolada}
 REPS=${2:-3}
+PARES=${PARES:-"S1S3 S3S1 S2S4 S4S2"}
+LAUNCH_EXTRA=${LAUNCH_EXTRA:-}
 mkdir -p "$OUT/logs"
 
 # processos que pertencem a simulacao (um padrao por executavel)
@@ -59,7 +63,7 @@ derruba() {  # $1 = pid do ros2 launch
 }
 
 for rep in $(seq 1 "$REPS"); do
-  for pair in S1S3 S3S1 S2S4 S4S2; do
+  for pair in $PARES; do
     run="${pair}_${rep}"
     if grep -q "^${run}," "$OUT/runs.csv" 2> /dev/null; then
       echo "${run}: ja executado, pulando"; continue
@@ -74,7 +78,7 @@ for rep in $(seq 1 "$REPS"); do
       fi
       if confere_nos "$pre"; then sobrou=1; else sobrou=0; fi
       ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false \
-        start_station:="${pair:0:2}" > "$log" 2>&1 &
+        start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1 &
       lpid=$!
       for _ in $(seq 1 90); do
         grep -q "lifecycle_manager_navigation.*Managed nodes are active" "$log" 2> /dev/null && break
