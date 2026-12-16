@@ -107,6 +107,27 @@ for rep in $(seq 1 "$REPS"); do
         mv "$nav" "$OUT/logs/nav_${run}_travado${tent}.log"
         continue
       fi
+      # E8 (diario P38): se o container do Nav2 morre durante a navegacao (antes do SIGINT do
+      # fim), o navegador espera ate o limite e trava no cancelamento. A execucao e encerrada,
+      # registrada em quedas.csv, os logs e o bag ficam com o sufixo _queda<tentativa> e a
+      # navegacao e relancada (dentro das 3 tentativas).
+      caiu=0
+      while kill -0 "$npid" 2> /dev/null; do
+        if grep -q "process has died" "$log" 2> /dev/null; then caiu=1; break; fi
+        sleep 1
+      done
+      if [ "$caiu" = 1 ]; then
+        echo "${run}: o container do Nav2 morreu durante a navegacao (tentativa ${tent}), relancando"
+        [ -f "$OUT/quedas.csv" ] || echo "run,tentativa,horario" > "$OUT/quedas.csv"
+        echo "${run},${tent},$(date '+%F %T')" >> "$OUT/quedas.csv"
+        kill -INT "$npid"; sleep 3; kill -0 "$npid" 2> /dev/null && kill -TERM "$npid"
+        wait "$npid"
+        derruba "$lpid"
+        mv "$log" "$OUT/logs/sim_${run}_queda${tent}.log"
+        mv "$nav" "$OUT/logs/nav_${run}_queda${tent}.log"
+        [ -d "$OUT/bags/${run}" ] && mv "$OUT/bags/${run}" "$OUT/bags/${run}_queda${tent}"
+        continue
+      fi
       wait "$npid"
       grep -v "^\[INFO\]" "$nav"
       derruba "$lpid"

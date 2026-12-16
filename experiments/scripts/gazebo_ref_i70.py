@@ -29,6 +29,7 @@ import yaml
 from geometry_msgs.msg import PoseStamped
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from rclpy.parameter import Parameter
+from rclpy.time import Time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -74,6 +75,12 @@ def main():
     rclpy.init()
     nav = BasicNavigator()
     nav.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
+    if args.pair:
+        # E8 (diario P38): se o /amcl_pose nao chega a tempo, o waitUntilNav2Active publica
+        # nav.initial_pose em /initialpose, que por padrao e (0, 0, 0) e leva o AMCL para fora do
+        # mapa. Aqui ele passa a ser a estacao de inicio (a mesma do set_initial_pose do AMCL).
+        nav.initial_pose = pose(nav, st[args.pair[:2]])
+        nav.initial_pose.header.stamp = Time().to_msg()
     nav.waitUntilNav2Active()
     runs_csv = os.path.join(args.out, 'runs.csv')
     rows = []

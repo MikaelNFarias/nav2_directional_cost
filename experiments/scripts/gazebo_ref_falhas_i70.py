@@ -21,7 +21,8 @@ simulacao (logs/sim_<run>.log) e do rosbag:
 - AMCL: erro (distancia ao verdadeiro) na primeira falha, maior erro ate o fim e o instante
   em que passou de 0,5 m (criterio de divergencia usado aqui).
 
-Grava <dir>/falhas_s2s4.csv e docs/evidencias/I7.0/<md> (padrao falhas_s2s4.md). Workspace carregado.
+Grava <dir>/<csv> (padrao falhas_s2s4.csv) e docs/evidencias/<evid>/<md> (padrao I7.0/falhas_s2s4.md).
+Opcoes do E8: --pares todos (falhas de qualquer par), --csv, --evid e --titulo. Workspace carregado.
 """
 import argparse
 import csv
@@ -59,12 +60,17 @@ def bump_geometry():
     h = r['height']
     west = x0 + h / math.tan(math.radians(r['slope_start_deg']))   # fim da descida de 10 graus
     east = x1 - h / math.tan(math.radians(r['slope_end_deg']))     # inicio da rampa de 5 graus
-    return dict(x=(x0, x1), y=(y0, y1), west=west, east=east)
+    re = next(r for r in spec['ramps'] if r['name'] == 'ramp_east')   # eixo y: along em y
+    return dict(x=(x0, x1), y=(y0, y1), west=west, east=east,
+                ramp_east=(tuple(re['across']), tuple(re['along'])))
 
 
 def bump_part(bump, x, y, z):
     (x0, x1), (y0, y1) = bump['x'], bump['y']
     if not (x0 - 0.2 <= x <= x1 + 0.2 and y0 <= y <= y1) or z < ON_BUMP_Z:
+        (ex0, ex1), (ey0, ey1) = bump['ramp_east']   # E8: tambem a rampa da area leste
+        if ex0 <= x <= ex1 and ey0 - 0.2 <= y <= ey1 + 0.2 and z >= ON_BUMP_Z:
+            return 'ramp_east'
         return 'fora'
     if x < bump['west']:
         return 'rampa oeste (10 graus)'
@@ -126,14 +132,19 @@ def phantoms(grid, static, robot):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--dir', default=os.path.join(REPO, 'experiments', 'results', 'ref_gazebo_i70', 'isolada'))
-    ap.add_argument('--md', default='falhas_s2s4.md', help='nome do resumo em docs/evidencias/I7.0/')
+    ap.add_argument('--md', default='falhas_s2s4.md', help='nome do resumo em docs/evidencias/<evid>/')
+    ap.add_argument('--evid', default='I7.0', help='pasta em docs/evidencias/ (padrao I7.0)')
+    ap.add_argument('--csv', default='falhas_s2s4.csv', help='nome do CSV em <dir>/')
+    ap.add_argument('--pares', default='S2S4,S4S2', help='pares (ex. S2S4,S4S2) ou "todos"')
+    ap.add_argument('--titulo', default='Falhas S2<->S4 da referencia no Gazebo (I7.0)')
     args = ap.parse_args()
     static = M.load_costmap(os.path.join(REPO, 'experiments', 'data', 'costmap_global_planning.yaml'))
     bump = bump_geometry()
     runs = [r for r in csv.DictReader(l for l in open(os.path.join(args.dir, 'runs.csv')) if not l.startswith('#'))]
     out = []
     for r in runs:
-        if r['start'] + r['goal'] not in ('S2S4', 'S4S2') or r['resultado'] != 'falha' or r['medida'] != '1':
+        if (args.pares != 'todos' and r['start'] + r['goal'] not in args.pares.split(',')) or \
+                r['resultado'] != 'falha' or r['medida'] != '1':
             continue
         bag = os.path.join(args.dir, 'bags', r['run'])
         b = G.read_bag(bag)
@@ -197,7 +208,10 @@ def main():
         _, pend, zend, _ = tru[min(range(len(tru)), key=lambda k: abs(tru[k][0] - t1))]
         o.update(x_fim=pend[0], y_fim=pend[1], parte_lombada_fim=bump_part(bump, pend[0], pend[1], zend))
         out.append(o)
-    with open(os.path.join(args.dir, 'falhas_s2s4.csv'), 'w') as f:
+    if not out:
+        print('nenhuma falha')
+        return
+    with open(os.path.join(args.dir, args.csv), 'w') as f:
         f.write('# GERADO por experiments/scripts/gazebo_ref_falhas_i70.py: falhas S2<->S4 da referencia no Gazebo '
                 '(I7.0); tempos em s de simulacao desde o envio do objetivo\n')
         w = csv.DictWriter(f, fieldnames=[k for k in out[0] if k != 'linha_do_tempo'], lineterminator='\n')
@@ -207,7 +221,7 @@ def main():
 
     def v(x, f='{:.2f}'):
         return '-' if isinstance(x, float) and math.isnan(x) else f.format(x)
-    md = ['# Falhas S2<->S4 da referencia no Gazebo (I7.0)', '',
+    md = [f'# {args.titulo}', '',
           'Gerado por `experiments/scripts/gazebo_ref_falhas_i70.py` (criterios no cabecalho do script).',
           f'Execucoes: `{os.path.relpath(args.dir, REPO)}`. Tempos em s de simulacao desde o envio do objetivo.',
           f'Lombada do corredor C: x {bump["x"][0]}-{bump["x"][1]}, y {bump["y"][0]}-{bump["y"][1]}; descida de 10 graus',
@@ -249,7 +263,7 @@ def main():
                 md.append(f'| {o["run"]} | {t:.1f} | {pg[0]:.2f}, {pg[1]:.2f} | {zg:.3f} | {ig:.1f} | {parte} | {n} | '
                           f'{d:.2f} | {box} |')
     md.append('')
-    with open(os.path.join(REPO, 'docs', 'evidencias', 'I7.0', args.md), 'w') as f:
+    with open(os.path.join(REPO, 'docs', 'evidencias', args.evid, args.md), 'w') as f:
         f.write('\n'.join(md))
     print('\n'.join(md))
 

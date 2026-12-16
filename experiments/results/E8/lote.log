@@ -1,0 +1,484 @@
+2026-12-16 09:10:58 1/192 orig_critico S1S2 rep 1
+S1S2_1: sucesso, 33.7 s (simulacao), 28.7 s (relogio)
+2026-12-16 09:11:52 2/192 orig_sem S3S4 rep 1
+S3S4_1: sucesso, 32.4 s (simulacao), 27.5 s (relogio)
+2026-12-16 09:12:46 3/192 orig_sem S2S4 rep 1
+S2S4_1: sucesso, 63.2 s (simulacao), 58.4 s (relogio)
+2026-12-16 09:14:09 4/192 orig_critico S4S2 rep 1
+grep: experiments/results/E8/orig_critico/logs/nav_S4S2_1.log: No such file or directory
+S4S2_1: falha, 70.0 s (simulacao), 65.2 s (relogio)
+2026-12-16 09:15:39 5/192 campo_critico S4S2 rep 1
+S4S2_1: sucesso, 105.2 s (simulacao), 100.3 s (relogio)
+2026-12-16 09:17:45 6/192 orig_sem S1S4 rep 1
+S1S4_1: sucesso, 68.2 s (simulacao), 63.3 s (relogio)
+2026-12-16 09:19:13 7/192 campo_sem S1S3 rep 1
+S1S3_1: sucesso, 59.0 s (simulacao), 54.1 s (relogio)
+2026-12-16 09:20:34 8/192 campo_critico S1S4 rep 1
+S1S4_1: sucesso, 70.4 s (simulacao), 65.4 s (relogio)
+2026-12-16 09:22:03 9/192 campo_critico S2S1 rep 1
+S2S1_1: sucesso, 33.6 s (simulacao), 28.7 s (relogio)
+2026-12-16 09:22:57 10/192 orig_sem S4S1 rep 1
+S4S1_1: sucesso, 67.8 s (simulacao), 63.0 s (relogio)
+2026-12-16 09:24:26 11/192 campo_critico S1S2 rep 1
+S1S2_1: sucesso, 33.5 s (simulacao), 28.7 s (relogio)
+2026-12-16 09:25:27 12/192 orig_sem S3S2 rep 1
+S3S2_1: sucesso, 68.2 s (simulacao), 63.4 s (relogio)
+2026-12-16 09:26:56 13/192 orig_critico S2S4 rep 1
+S2S4_1: falha, 122.5 s (simulacao), 117.7 s (relogio)
+2026-12-16 09:29:18 14/192 campo_critico S3S1 rep 1
+S3S1_1: sucesso, 69.7 s (simulacao), 64.8 s (relogio)
+2026-12-16 09:30:49 15/192 orig_sem S1S2 rep 1
+S1S2_1: sucesso, 33.3 s (simulacao), 28.5 s (relogio)
+2026-12-16 09:31:44 16/192 campo_sem S1S2 rep 1
+S1S2_1: sucesso, 33.6 s (simulacao), 28.6 s (relogio)
+2026-12-16 09:32:37 17/192 orig_sem S3S1 rep 1
+S3S1_1: sucesso, 58.2 s (simulacao), 53.3 s (relogio)
+2026-12-16 09:33:55 18/192 orig_critico S2S1 rep 1
+S2S1_1: sucesso, 33.4 s (simulacao), 28.5 s (relogio)
+2026-12-16 09:34:49 19/192 orig_critico S1S4 rep 1
+[2]+  Interrupt               python3 -B experiments/scripts/gazebo_ref_i70.py --out "$OUT" --pair "$pair" --rep "$rep" > "$nav" 2>&1
+Traceback (most recent call last):
+  File "/home/mikael/Desktop/tcc_2.0/src/nav2_directional_cost/experiments/scripts/gazebo_ref_i70.py", line 119, in <module>
+    sys.exit(main())
+  File "/home/mikael/Desktop/tcc_2.0/src/nav2_directional_cost/experiments/scripts/gazebo_ref_i70.py", line 93, in main
+    nav.cancelTask()
+  File "/opt/ros/humble/lib/python3.10/site-packages/nav2_simple_commander/robot_navigator.py", line 275, in cancelTask
+    rclpy.spin_until_future_complete(self, future)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 256, in spin_until_future_complete
+    executor.spin_until_future_complete(future, timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 337, in spin_until_future_complete
+    self.spin_once_until_future_complete(future, timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 819, in spin_once_until_future_complete
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 801, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 784, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 681, in _wait_for_ready_callbacks
+    wait_set.wait(timeout_nsec)
+KeyboardInterrupt
+2026-12-16 12:53:47 lote interrompido (orig_critico S1S4_1 travado desde 09:35, diario P38); scripts corrigidos, retomando
+2026-12-16 12:53:47 19/192 orig_critico S1S4 rep 1
+S1S4_1: sucesso, 73.4 s (simulacao), 68.5 s (relogio)
+launch 346249 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 12:56:47 20/192 campo_critico S3S4 rep 1
+S3S4_1: sucesso, 32.0 s (simulacao), 27.0 s (relogio)
+launch 347188 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 12:59:08 21/192 orig_critico S4S3 rep 1
+S4S3_1: sucesso, 32.6 s (simulacao), 27.6 s (relogio)
+launch 347782 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:01:29 22/192 orig_sem S4S3 rep 1
+S4S3_1: sucesso, 32.3 s (simulacao), 27.3 s (relogio)
+launch 348411 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:03:49 23/192 campo_critico S3S2 rep 1
+S3S2_1: sucesso, 70.0 s (simulacao), 65.1 s (relogio)
+launch 349019 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:06:47 24/192 campo_critico S4S3 rep 1
+S4S3_1: sucesso, 32.7 s (simulacao), 27.7 s (relogio)
+launch 349804 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:09:07 25/192 campo_sem S2S1 rep 1
+S2S1_1: sucesso, 33.5 s (simulacao), 28.6 s (relogio)
+launch 350421 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:11:32 26/192 orig_critico S3S1 rep 1
+S3S1_1: sucesso, 73.8 s (simulacao), 68.8 s (relogio)
+launch 351072 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:14:36 27/192 campo_critico S4S1 rep 1
+S4S1_1: sucesso, 69.2 s (simulacao), 64.3 s (relogio)
+launch 351825 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:17:36 28/192 campo_sem S4S2 rep 1
+S4S2_1: falha, 83.5 s (simulacao), 78.6 s (relogio)
+launch 352590 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:20:48 29/192 orig_critico S4S1 rep 1
+S4S1_1: sucesso, 74.7 s (simulacao), 69.8 s (relogio)
+launch 353343 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:23:50 30/192 campo_critico S2S4 rep 1
+grep: experiments/results/E8/campo_critico/logs/nav_S2S4_1.log: No such file or directory
+S2S4_1: sucesso, 71.3 s (simulacao), 66.5 s (relogio)
+launch 354122 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:26:52 31/192 orig_sem S1S3 rep 1
+S1S3_1: sucesso, 58.5 s (simulacao), 53.5 s (relogio)
+launch 354894 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:29:41 32/192 orig_critico S3S4 rep 1
+S3S4_1: sucesso, 32.5 s (simulacao), 27.5 s (relogio)
+launch 355565 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:32:04 33/192 campo_sem S1S4 rep 1
+S1S4_1: sucesso, 70.0 s (simulacao), 65.1 s (relogio)
+launch 356202 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:35:04 34/192 orig_critico S3S2 rep 1
+S3S2_1: sucesso, 68.6 s (simulacao), 63.7 s (relogio)
+launch 356947 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:38:04 35/192 campo_sem S3S4 rep 1
+S3S4_1: sucesso, 32.2 s (simulacao), 27.2 s (relogio)
+launch 357709 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:40:26 36/192 campo_sem S2S4 rep 1
+S2S4_1: sucesso, 70.5 s (simulacao), 65.6 s (relogio)
+launch 358328 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:43:27 37/192 campo_critico S1S3 rep 1
+S1S3_1: sucesso, 58.5 s (simulacao), 53.6 s (relogio)
+launch 359102 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:46:17 38/192 orig_sem S2S1 rep 1
+S2S1_1: sucesso, 33.4 s (simulacao), 28.4 s (relogio)
+launch 359790 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:48:42 39/192 orig_critico S2S3 rep 1
+S2S3_1: sucesso, 69.5 s (simulacao), 64.5 s (relogio)
+launch 360410 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:51:43 40/192 orig_sem S4S2 rep 1
+S4S2_1: falha, 125.1 s (simulacao), 120.2 s (relogio)
+launch 361135 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:55:39 41/192 campo_sem S3S1 rep 1
+S3S1_1: sucesso, 70.1 s (simulacao), 65.1 s (relogio)
+launch 362146 nao encerrou com SIGINT em 60 s, enviando SIGTERM ao grupo
+[1]+  Terminated              ros2 launch directional_cost_bringup simulation.launch.py headless:=true use_rviz:=false start_station:="${pair:0:2}" $LAUNCH_EXTRA > "$log" 2>&1
+2026-12-16 13:58:52 lote relancado em segundo plano corretamente (a retomada das 12:53 herdou SIGINT ignorado, diario P38; execucoes validas, so mais lentas)
+2026-12-16 13:58:54 42/192 campo_sem S3S2 rep 1
+S3S2_1: sucesso, 69.7 s (simulacao), 64.8 s (relogio)
+2026-12-16 14:00:26 43/192 campo_critico S2S3 rep 1
+S2S3_1: sucesso, 70.1 s (simulacao), 65.2 s (relogio)
+2026-12-16 14:01:57 44/192 campo_sem S4S1 rep 1
+grep: experiments/results/E8/campo_sem/logs/nav_S4S1_1.log: No such file or directory
+S4S1_1: sucesso, 69.0 s (simulacao), 64.2 s (relogio)
+2026-12-16 14:03:26 45/192 campo_sem S4S3 rep 1
+S4S3_1: sucesso, 32.5 s (simulacao), 27.5 s (relogio)
+2026-12-16 14:04:17 46/192 orig_critico S1S3 rep 1
+S1S3_1: sucesso, 58.8 s (simulacao), 53.8 s (relogio)
+2026-12-16 14:05:37 47/192 campo_sem S2S3 rep 1
+S2S3_1: sucesso, 70.6 s (simulacao), 65.7 s (relogio)
+2026-12-16 14:07:08 48/192 orig_sem S2S3 rep 1
+S2S3_1: sucesso, 69.2 s (simulacao), 64.3 s (relogio)
+2026-12-16 14:08:37 49/192 campo_sem S1S3 rep 2
+S1S3_2: sucesso, 58.6 s (simulacao), 53.7 s (relogio)
+2026-12-16 14:09:57 50/192 orig_sem S2S1 rep 2
+S2S1_2: sucesso, 33.3 s (simulacao), 28.5 s (relogio)
+2026-12-16 14:10:59 51/192 orig_critico S2S3 rep 2
+S2S3_2: sucesso, 69.6 s (simulacao), 64.6 s (relogio)
+2026-12-16 14:12:28 52/192 campo_critico S1S3 rep 2
+S1S3_2: sucesso, 58.2 s (simulacao), 53.2 s (relogio)
+2026-12-16 14:13:47 53/192 campo_critico S4S2 rep 2
+S4S2_2: falha, 90.0 s (simulacao), 85.1 s (relogio)
+2026-12-16 14:15:38 54/192 campo_critico S2S3 rep 2
+S2S3_2: sucesso, 70.6 s (simulacao), 65.8 s (relogio)
+2026-12-16 14:17:10 55/192 orig_critico S3S4 rep 2
+S3S4_2: sucesso, 32.3 s (simulacao), 27.4 s (relogio)
+2026-12-16 14:18:03 56/192 campo_critico S2S4 rep 2
+S2S4_2: sucesso, 72.3 s (simulacao), 67.4 s (relogio)
+2026-12-16 14:19:35 57/192 campo_sem S1S4 rep 2
+S1S4_2: sucesso, 69.6 s (simulacao), 64.8 s (relogio)
+2026-12-16 14:21:05 58/192 campo_sem S3S4 rep 2
+S3S4_2: sucesso, 32.6 s (simulacao), 27.7 s (relogio)
+2026-12-16 14:21:59 59/192 orig_critico S2S1 rep 2
+S2S1_2: sucesso, 33.5 s (simulacao), 28.6 s (relogio)
+2026-12-16 14:22:54 60/192 orig_critico S1S3 rep 2
+S1S3_2: sucesso, 58.7 s (simulacao), 53.8 s (relogio)
+2026-12-16 14:24:13 61/192 campo_critico S3S1 rep 2
+S3S1_2: sucesso, 70.8 s (simulacao), 65.9 s (relogio)
+2026-12-16 14:25:44 62/192 orig_critico S3S2 rep 2
+S3S2_2: sucesso, 68.9 s (simulacao), 64.0 s (relogio)
+2026-12-16 14:27:13 63/192 campo_sem S3S2 rep 2
+S3S2_2: sucesso, 69.4 s (simulacao), 64.6 s (relogio)
+2026-12-16 14:28:43 64/192 campo_sem S2S4 rep 2
+S2S4_2: sucesso, 70.9 s (simulacao), 65.9 s (relogio)
+2026-12-16 14:30:15 65/192 campo_sem S4S3 rep 2
+S4S3_2: sucesso, 32.4 s (simulacao), 27.5 s (relogio)
+2026-12-16 14:31:09 66/192 orig_sem S2S3 rep 2
+S2S3_2: sucesso, 69.3 s (simulacao), 64.4 s (relogio)
+2026-12-16 14:32:39 67/192 orig_critico S1S4 rep 2
+S1S4_2: sucesso, 74.0 s (simulacao), 69.2 s (relogio)
+2026-12-16 14:34:14 68/192 campo_critico S1S4 rep 2
+grep: experiments/results/E8/campo_critico/logs/nav_S1S4_2.log: No such file or directory
+S1S4_2: sucesso, 70.6 s (simulacao), 65.7 s (relogio)
+2026-12-16 14:35:46 69/192 orig_sem S3S2 rep 2
+S3S2_2: sucesso, 68.3 s (simulacao), 63.4 s (relogio)
+2026-12-16 14:37:14 70/192 campo_critico S3S2 rep 2
+S3S2_2: sucesso, 69.5 s (simulacao), 64.6 s (relogio)
+2026-12-16 14:38:44 71/192 orig_critico S4S1 rep 2
+grep: experiments/results/E8/orig_critico/logs/nav_S4S1_2.log: No such file or directory
+S4S1_2: sucesso, 74.0 s (simulacao), 69.1 s (relogio)
+2026-12-16 14:40:19 72/192 orig_sem S2S4 rep 2
+S2S4_2: sucesso, 121.9 s (simulacao), 117.2 s (relogio)
+2026-12-16 14:42:42 73/192 orig_critico S1S2 rep 2
+S1S2_2: sucesso, 33.5 s (simulacao), 28.5 s (relogio)
+2026-12-16 14:43:35 74/192 orig_sem S1S4 rep 2
+S1S4_2: sucesso, 68.6 s (simulacao), 63.8 s (relogio)
+2026-12-16 14:45:04 75/192 orig_sem S1S2 rep 2
+S1S2_2: sucesso, 33.3 s (simulacao), 28.3 s (relogio)
+2026-12-16 14:45:58 76/192 campo_critico S3S4 rep 2
+S3S4_2: sucesso, 32.3 s (simulacao), 27.3 s (relogio)
+2026-12-16 14:46:50 77/192 campo_sem S4S1 rep 2
+S4S1_2: sucesso, 69.0 s (simulacao), 64.2 s (relogio)
+2026-12-16 14:48:20 78/192 orig_sem S3S1 rep 2
+S3S1_2: sucesso, 58.0 s (simulacao), 53.2 s (relogio)
+2026-12-16 14:49:39 79/192 orig_critico S2S4 rep 2
+S2S4_2: sucesso, 194.8 s (simulacao), 190.2 s (relogio)
+2026-12-16 14:53:16 80/192 campo_sem S1S2 rep 2
+S1S2_2: sucesso, 33.6 s (simulacao), 28.7 s (relogio)
+2026-12-16 14:54:11 81/192 campo_sem S4S2 rep 2
+S4S2_2: falha, 80.0 s (simulacao), 75.2 s (relogio)
+2026-12-16 14:55:51 82/192 campo_sem S3S1 rep 2
+S3S1_2: sucesso, 70.2 s (simulacao), 65.4 s (relogio)
+2026-12-16 14:57:21 83/192 campo_critico S1S2 rep 2
+S1S2_2: sucesso, 33.5 s (simulacao), 28.7 s (relogio)
+2026-12-16 14:58:16 84/192 orig_sem S4S3 rep 2
+S4S3_2: sucesso, 32.4 s (simulacao), 27.5 s (relogio)
+2026-12-16 14:59:08 85/192 campo_critico S4S3 rep 2
+S4S3_2: sucesso, 32.6 s (simulacao), 27.7 s (relogio)
+2026-12-16 15:00:02 86/192 campo_sem S2S1 rep 2
+S2S1_2: sucesso, 33.5 s (simulacao), 28.5 s (relogio)
+2026-12-16 15:00:55 87/192 orig_sem S4S1 rep 2
+S4S1_2: sucesso, 67.8 s (simulacao), 62.8 s (relogio)
+2026-12-16 15:02:24 88/192 campo_critico S4S1 rep 2
+S4S1_2: sucesso, 69.8 s (simulacao), 64.9 s (relogio)
+2026-12-16 15:03:54 89/192 orig_critico S4S2 rep 2
+grep: experiments/results/E8/orig_critico/logs/nav_S4S2_2.log: No such file or directory
+S4S2_2: sucesso, 151.2 s (simulacao), 146.5 s (relogio)
+2026-12-16 15:06:47 90/192 orig_sem S1S3 rep 2
+S1S3_2: sucesso, 58.5 s (simulacao), 53.6 s (relogio)
+2026-12-16 15:08:05 91/192 orig_sem S3S4 rep 2
+S3S4_2: sucesso, 32.2 s (simulacao), 27.2 s (relogio)
+2026-12-16 15:08:58 92/192 orig_critico S4S3 rep 2
+S4S3_2: sucesso, 32.4 s (simulacao), 27.4 s (relogio)
+2026-12-16 15:09:51 93/192 orig_critico S3S1 rep 2
+S3S1_2: sucesso, 74.3 s (simulacao), 69.4 s (relogio)
+2026-12-16 15:11:26 94/192 orig_sem S4S2 rep 2
+S4S2_2: falha, 74.1 s (simulacao), 69.3 s (relogio)
+2026-12-16 15:13:01 95/192 campo_critico S2S1 rep 2
+S2S1_2: sucesso, 33.5 s (simulacao), 28.5 s (relogio)
+2026-12-16 15:13:54 96/192 campo_sem S2S3 rep 2
+grep: experiments/results/E8/campo_sem/logs/nav_S2S3_2.log: No such file or directory
+S2S3_2: sucesso, 70.8 s (simulacao), 65.9 s (relogio)
+2026-12-16 15:15:25 97/192 orig_sem S1S2 rep 3
+S1S2_3: sucesso, 33.5 s (simulacao), 28.6 s (relogio)
+2026-12-16 15:16:20 98/192 campo_sem S1S3 rep 3
+S1S3_3: sucesso, 58.8 s (simulacao), 53.9 s (relogio)
+2026-12-16 15:17:39 99/192 campo_critico S3S2 rep 3
+S3S2_3: sucesso, 69.6 s (simulacao), 64.8 s (relogio)
+2026-12-16 15:19:09 100/192 orig_sem S2S4 rep 3
+S2S4_3: sucesso, 78.2 s (simulacao), 73.3 s (relogio)
+2026-12-16 15:20:47 101/192 orig_sem S2S1 rep 3
+S2S1_3: sucesso, 33.6 s (simulacao), 28.6 s (relogio)
+2026-12-16 15:21:41 102/192 orig_critico S4S2 rep 3
+S4S2_3: sucesso, 105.5 s (simulacao), 100.7 s (relogio)
+2026-12-16 15:23:46 103/192 campo_sem S4S3 rep 3
+S4S3_3: sucesso, 32.8 s (simulacao), 27.8 s (relogio)
+2026-12-16 15:24:40 104/192 orig_critico S2S1 rep 3
+grep: experiments/results/E8/orig_critico/logs/nav_S2S1_3.log: No such file or directory
+S2S1_3: sucesso, 33.3 s (simulacao), 28.5 s (relogio)
+2026-12-16 15:25:35 105/192 campo_sem S2S3 rep 3
+S2S3_3: sucesso, 70.6 s (simulacao), 65.8 s (relogio)
+2026-12-16 15:27:14 106/192 campo_critico S1S4 rep 3
+S1S4_3: objetivo nao enviado em 180 s (tentativa 1, ROS_DOMAIN_ID=69, sobras antes: 0), relancando
+travamento sem nos sobrando: proximas tentativas com ROS_DOMAIN_ID proprio
+[2]+  Interrupt               python3 -B experiments/scripts/gazebo_ref_i70.py --out "$OUT" --pair "$pair" --rep "$rep" > "$nav" 2>&1
+S1S4_3: sucesso, 70.0 s (simulacao), 65.1 s (relogio)
+2026-12-16 15:32:04 107/192 orig_critico S3S4 rep 3
+S3S4_3: sucesso, 32.0 s (simulacao), 27.1 s (relogio)
+2026-12-16 15:32:57 108/192 campo_sem S1S4 rep 3
+S1S4_3: sucesso, 70.4 s (simulacao), 65.5 s (relogio)
+2026-12-16 15:34:27 109/192 orig_sem S4S2 rep 3
+S4S2_3: objetivo nao enviado em 180 s (tentativa 1, ROS_DOMAIN_ID=69, sobras antes: 0), relancando
+travamento sem nos sobrando: proximas tentativas com ROS_DOMAIN_ID proprio
+[2]+  Interrupt               python3 -B experiments/scripts/gazebo_ref_i70.py --out "$OUT" --pair "$pair" --rep "$rep" > "$nav" 2>&1
+S4S2_3: falha, 93.4 s (simulacao), 88.7 s (relogio)
+2026-12-16 15:39:40 110/192 orig_critico S2S4 rep 3
+S2S4_3: sucesso, 81.0 s (simulacao), 76.1 s (relogio)
+2026-12-16 15:41:21 111/192 orig_sem S4S1 rep 3
+S4S1_3: sucesso, 67.8 s (simulacao), 63.0 s (relogio)
+2026-12-16 15:42:50 112/192 campo_critico S2S1 rep 3
+S2S1_3: sucesso, 33.5 s (simulacao), 28.6 s (relogio)
+2026-12-16 15:43:44 113/192 campo_critico S4S3 rep 3
+S4S3_3: sucesso, 32.4 s (simulacao), 27.5 s (relogio)
+2026-12-16 15:44:36 114/192 orig_critico S3S2 rep 3
+S3S2_3: sucesso, 68.4 s (simulacao), 63.4 s (relogio)
+2026-12-16 15:46:05 115/192 orig_critico S4S3 rep 3
+S4S3_3: sucesso, 32.3 s (simulacao), 27.5 s (relogio)
+2026-12-16 15:47:00 116/192 orig_sem S1S4 rep 3
+S1S4_3: sucesso, 68.2 s (simulacao), 63.3 s (relogio)
+2026-12-16 15:48:29 117/192 campo_critico S2S4 rep 3
+S2S4_3: sucesso, 70.9 s (simulacao), 66.0 s (relogio)
+2026-12-16 15:50:01 118/192 orig_critico S1S3 rep 3
+grep: experiments/results/E8/orig_critico/logs/nav_S1S3_3.log: No such file or directory
+S1S3_3: sucesso, 58.0 s (simulacao), 53.0 s (relogio)
+2026-12-16 15:51:19 119/192 orig_sem S3S1 rep 3
+S3S1_3: sucesso, 57.9 s (simulacao), 53.0 s (relogio)
+2026-12-16 15:52:38 120/192 campo_critico S4S1 rep 3
+S4S1_3: sucesso, 69.0 s (simulacao), 64.2 s (relogio)
+2026-12-16 15:54:08 121/192 campo_sem S4S2 rep 3
+S4S2_3: falha, 123.5 s (simulacao), 118.7 s (relogio)
+2026-12-16 15:56:32 122/192 campo_critico S3S4 rep 3
+S3S4_3: sucesso, 32.3 s (simulacao), 27.3 s (relogio)
+2026-12-16 15:57:25 123/192 campo_sem S1S2 rep 3
+S1S2_3: sucesso, 33.8 s (simulacao), 28.9 s (relogio)
+2026-12-16 15:58:20 124/192 campo_critico S3S1 rep 3
+S3S1_3: sucesso, 69.6 s (simulacao), 64.7 s (relogio)
+2026-12-16 15:59:48 125/192 campo_sem S2S1 rep 3
+S2S1_3: sucesso, 33.3 s (simulacao), 28.4 s (relogio)
+2026-12-16 16:00:42 126/192 orig_critico S4S1 rep 3
+S4S1_3: sucesso, 73.8 s (simulacao), 69.0 s (relogio)
+2026-12-16 16:02:17 127/192 orig_critico S3S1 rep 3
+grep: experiments/results/E8/orig_critico/logs/nav_S3S1_3.log: No such file or directory
+S3S1_3: sucesso, 72.3 s (simulacao), 67.4 s (relogio)
+2026-12-16 16:03:49 128/192 orig_sem S4S3 rep 3
+S4S3_3: sucesso, 32.3 s (simulacao), 27.3 s (relogio)
+2026-12-16 16:04:42 129/192 campo_sem S4S1 rep 3
+S4S1_3: sucesso, 69.1 s (simulacao), 64.2 s (relogio)
+2026-12-16 16:06:10 130/192 campo_critico S1S2 rep 3
+S1S2_3: sucesso, 33.7 s (simulacao), 28.8 s (relogio)
+2026-12-16 16:07:05 131/192 orig_critico S1S4 rep 3
+S1S4_3: sucesso, 72.9 s (simulacao), 68.0 s (relogio)
+2026-12-16 16:08:39 132/192 orig_sem S1S3 rep 3
+S1S3_3: sucesso, 58.2 s (simulacao), 53.3 s (relogio)
+2026-12-16 16:09:58 133/192 orig_sem S3S2 rep 3
+S3S2_3: sucesso, 68.0 s (simulacao), 63.1 s (relogio)
+2026-12-16 16:11:27 134/192 campo_critico S2S3 rep 3
+S2S3_3: sucesso, 71.0 s (simulacao), 66.1 s (relogio)
+2026-12-16 16:12:59 135/192 campo_critico S4S2 rep 3
+S4S2_3: falha, 127.5 s (simulacao), 122.7 s (relogio)
+2026-12-16 16:15:27 136/192 campo_sem S3S4 rep 3
+S3S4_3: sucesso, 32.1 s (simulacao), 27.2 s (relogio)
+2026-12-16 16:16:18 137/192 campo_sem S2S4 rep 3
+grep: experiments/results/E8/campo_sem/logs/nav_S2S4_3.log: No such file or directory
+S2S4_3: sucesso, 71.5 s (simulacao), 66.5 s (relogio)
+2026-12-16 16:17:49 138/192 orig_critico S1S2 rep 3
+S1S2_3: sucesso, 33.5 s (simulacao), 28.7 s (relogio)
+2026-12-16 16:18:43 139/192 orig_sem S3S4 rep 3
+S3S4_3: sucesso, 32.4 s (simulacao), 27.5 s (relogio)
+2026-12-16 16:19:36 140/192 orig_critico S2S3 rep 3
+grep: experiments/results/E8/orig_critico/logs/nav_S2S3_3.log: No such file or directory
+S2S3_3: sucesso, 69.3 s (simulacao), 64.4 s (relogio)
+2026-12-16 16:21:06 141/192 orig_sem S2S3 rep 3
+S2S3_3: objetivo nao enviado em 180 s (tentativa 1, ROS_DOMAIN_ID=69, sobras antes: 0), relancando
+travamento sem nos sobrando: proximas tentativas com ROS_DOMAIN_ID proprio
+[2]+  Interrupt               python3 -B experiments/scripts/gazebo_ref_i70.py --out "$OUT" --pair "$pair" --rep "$rep" > "$nav" 2>&1
+S2S3_3: sucesso, 69.2 s (simulacao), 64.3 s (relogio)
+2026-12-16 16:25:54 142/192 campo_sem S3S1 rep 3
+S3S1_3: sucesso, 70.1 s (simulacao), 65.2 s (relogio)
+2026-12-16 16:27:24 143/192 campo_sem S3S2 rep 3
+S3S2_3: sucesso, 69.3 s (simulacao), 64.4 s (relogio)
+2026-12-16 16:28:54 144/192 campo_critico S1S3 rep 3
+S1S3_3: sucesso, 59.1 s (simulacao), 54.2 s (relogio)
+2026-12-16 16:30:14 145/192 campo_sem S1S3 rep 4
+S1S3_4: sucesso, 58.5 s (simulacao), 53.6 s (relogio)
+2026-12-16 16:31:41 146/192 campo_critico S2S3 rep 4
+S2S3_4: sucesso, 70.6 s (simulacao), 65.7 s (relogio)
+2026-12-16 16:33:13 147/192 campo_sem S3S1 rep 4
+S3S1_4: sucesso, 69.4 s (simulacao), 64.5 s (relogio)
+2026-12-16 16:34:43 148/192 campo_critico S4S1 rep 4
+S4S1_4: sucesso, 69.3 s (simulacao), 64.4 s (relogio)
+2026-12-16 16:36:13 149/192 orig_sem S2S1 rep 4
+S2S1_4: sucesso, 33.4 s (simulacao), 28.4 s (relogio)
+2026-12-16 16:37:08 150/192 campo_sem S4S2 rep 4
+S4S2_4: falha, 78.0 s (simulacao), 73.1 s (relogio)
+2026-12-16 16:38:47 151/192 campo_sem S4S3 rep 4
+grep: experiments/results/E8/campo_sem/logs/nav_S4S3_4.log: No such file or directory
+S4S3_4: sucesso, 32.5 s (simulacao), 27.5 s (relogio)
+2026-12-16 16:39:40 152/192 orig_critico S1S4 rep 4
+S1S4_4: sucesso, 73.7 s (simulacao), 68.8 s (relogio)
+2026-12-16 16:41:15 153/192 orig_sem S3S2 rep 4
+S3S2_4: sucesso, 68.6 s (simulacao), 63.7 s (relogio)
+2026-12-16 16:42:44 154/192 orig_critico S4S2 rep 4
+S4S2_4: sucesso, 72.0 s (simulacao), 67.2 s (relogio)
+2026-12-16 16:44:16 155/192 orig_critico S4S1 rep 4
+S4S1_4: sucesso, 73.8 s (simulacao), 69.0 s (relogio)
+2026-12-16 16:45:51 156/192 orig_critico S1S2 rep 4
+S1S2_4: sucesso, 33.3 s (simulacao), 28.3 s (relogio)
+2026-12-16 16:46:44 157/192 orig_sem S1S4 rep 4
+S1S4_4: sucesso, 68.2 s (simulacao), 63.2 s (relogio)
+2026-12-16 16:48:13 158/192 orig_sem S2S4 rep 4
+grep: experiments/results/E8/orig_sem/logs/nav_S2S4_4.log: No such file or directory
+S2S4_4: sucesso, 134.1 s (simulacao), 129.3 s (relogio)
+2026-12-16 16:50:48 159/192 campo_sem S1S2 rep 4
+S1S2_4: sucesso, 33.7 s (simulacao), 28.7 s (relogio)
+2026-12-16 16:51:43 160/192 orig_critico S3S4 rep 4
+S3S4_4: sucesso, 32.1 s (simulacao), 27.1 s (relogio)
+2026-12-16 16:52:36 161/192 campo_sem S4S1 rep 4
+S4S1_4: sucesso, 69.4 s (simulacao), 64.5 s (relogio)
+2026-12-16 16:54:06 162/192 orig_critico S3S2 rep 4
+S3S2_4: sucesso, 68.6 s (simulacao), 63.8 s (relogio)
+2026-12-16 16:55:36 163/192 campo_sem S3S2 rep 4
+grep: experiments/results/E8/campo_sem/logs/nav_S3S2_4.log: No such file or directory
+S3S2_4: sucesso, 69.6 s (simulacao), 64.7 s (relogio)
+2026-12-16 16:57:05 164/192 orig_critico S4S3 rep 4
+S4S3_4: sucesso, 32.9 s (simulacao), 27.9 s (relogio)
+2026-12-16 16:57:57 165/192 orig_sem S3S1 rep 4
+S3S1_4: sucesso, 58.0 s (simulacao), 53.2 s (relogio)
+2026-12-16 16:59:16 166/192 campo_critico S4S3 rep 4
+S4S3_4: sucesso, 32.3 s (simulacao), 27.3 s (relogio)
+2026-12-16 17:00:08 167/192 orig_sem S3S4 rep 4
+S3S4_4: sucesso, 32.1 s (simulacao), 27.1 s (relogio)
+2026-12-16 17:01:00 168/192 campo_sem S2S1 rep 4
+S2S1_4: sucesso, 33.7 s (simulacao), 28.7 s (relogio)
+2026-12-16 17:01:55 169/192 campo_sem S3S4 rep 4
+grep: experiments/results/E8/campo_sem/logs/nav_S3S4_4.log: No such file or directory
+S3S4_4: sucesso, 32.1 s (simulacao), 27.1 s (relogio)
+2026-12-16 17:02:48 170/192 orig_sem S1S2 rep 4
+S1S2_4: sucesso, 33.4 s (simulacao), 28.5 s (relogio)
+2026-12-16 17:03:41 171/192 campo_critico S3S2 rep 4
+S3S2_4: sucesso, 69.6 s (simulacao), 64.7 s (relogio)
+2026-12-16 17:05:11 172/192 orig_critico S2S4 rep 4
+S2S4_4: sucesso, 76.6 s (simulacao), 71.8 s (relogio)
+2026-12-16 17:06:49 173/192 orig_critico S2S1 rep 4
+S2S1_4: sucesso, 33.4 s (simulacao), 28.5 s (relogio)
+2026-12-16 17:07:44 174/192 campo_critico S2S4 rep 4
+S2S4_4: sucesso, 70.8 s (simulacao), 66.0 s (relogio)
+2026-12-16 17:09:16 175/192 orig_sem S1S3 rep 4
+S1S3_4: sucesso, 58.4 s (simulacao), 53.5 s (relogio)
+2026-12-16 17:10:35 176/192 campo_sem S1S4 rep 4
+S1S4_4: sucesso, 70.8 s (simulacao), 66.0 s (relogio)
+2026-12-16 17:12:06 177/192 campo_sem S2S4 rep 4
+S2S4_4: objetivo nao enviado em 180 s (tentativa 1, ROS_DOMAIN_ID=69, sobras antes: 0), relancando
+travamento sem nos sobrando: proximas tentativas com ROS_DOMAIN_ID proprio
+[2]+  Interrupt               python3 -B experiments/scripts/gazebo_ref_i70.py --out "$OUT" --pair "$pair" --rep "$rep" > "$nav" 2>&1
+S2S4_4: sucesso, 71.4 s (simulacao), 66.5 s (relogio)
+2026-12-16 17:16:57 178/192 campo_critico S3S1 rep 4
+S3S1_4: sucesso, 71.0 s (simulacao), 66.0 s (relogio)
+2026-12-16 17:18:28 179/192 orig_critico S1S3 rep 4
+S1S3_4: sucesso, 58.2 s (simulacao), 53.4 s (relogio)
+2026-12-16 17:19:46 180/192 campo_critico S4S2 rep 4
+S4S2_4: falha, 82.6 s (simulacao), 77.7 s (relogio)
+2026-12-16 17:21:27 181/192 campo_sem S2S3 rep 4
+S2S3_4: sucesso, 70.7 s (simulacao), 65.8 s (relogio)
+2026-12-16 17:22:58 182/192 orig_sem S4S1 rep 4
+S4S1_4: sucesso, 67.9 s (simulacao), 63.0 s (relogio)
+2026-12-16 17:24:35 183/192 orig_sem S4S3 rep 4
+S4S3_4: sucesso, 32.6 s (simulacao), 27.7 s (relogio)
+2026-12-16 17:25:28 184/192 campo_critico S1S4 rep 4
+S1S4_4: sucesso, 70.6 s (simulacao), 65.7 s (relogio)
+2026-12-16 17:26:59 185/192 orig_critico S3S1 rep 4
+S3S1_4: sucesso, 74.1 s (simulacao), 69.2 s (relogio)
+2026-12-16 17:28:34 186/192 campo_critico S2S1 rep 4
+grep: experiments/results/E8/campo_critico/logs/nav_S2S1_4.log: No such file or directory
+S2S1_4: sucesso, 33.3 s (simulacao), 28.3 s (relogio)
+2026-12-16 17:29:28 187/192 orig_critico S2S3 rep 4
+S2S3_4: sucesso, 69.1 s (simulacao), 64.2 s (relogio)
+2026-12-16 17:30:57 188/192 campo_critico S1S3 rep 4
+S1S3_4: sucesso, 58.6 s (simulacao), 53.6 s (relogio)
+2026-12-16 17:32:16 189/192 campo_critico S1S2 rep 4
+S1S2_4: sucesso, 33.7 s (simulacao), 28.7 s (relogio)
+2026-12-16 17:33:11 190/192 orig_sem S2S3 rep 4
+S2S3_4: sucesso, 69.2 s (simulacao), 64.2 s (relogio)
+2026-12-16 17:34:40 191/192 orig_sem S4S2 rep 4
+S4S2_4: sucesso, 74.9 s (simulacao), 69.9 s (relogio)
+2026-12-16 17:36:16 192/192 campo_critico S3S4 rep 4
+S3S4_4: sucesso, 32.2 s (simulacao), 27.3 s (relogio)
+2026-12-16 17:37:08 fim do lote

@@ -174,8 +174,9 @@ def main():
                         dif_odom_verdade_max_m=dif_odom,
                         cmd_vel_hz=cmd_hz, cmd_vel_maior_intervalo_s=gaps))
     with open(os.path.join(args.dir, 'metricas.csv'), 'w') as f:
-        f.write('# GERADO por experiments/scripts/gazebo_ref_metrics_i70.py: referencia no Gazebo (I7.0), Smac '
-                'original, campo desligado, MPPI; trajeto = pose verdadeira (fonte_pose: /gazebo/model_states, ou '
+        conf = ('referencia no Gazebo (I7.0), Smac original, campo desligado, MPPI' if args.evid == 'I7.0'
+                else f'{args.evid}, {args.titulo}')
+        f.write(f'# GERADO por experiments/scripts/gazebo_ref_metrics_i70.py: {conf}; trajeto = pose verdadeira (fonte_pose: /gazebo/model_states, ou '
                 '/odom do Gazebo nos bags sem model_states); contramao e custo no campo do armazem (metrica dos '
                 'experimentos); erro AMCL = /amcl_pose contra a pose verdadeira\n')
         w = csv.DictWriter(f, fieldnames=list(out[0]), lineterminator='\n')
@@ -188,8 +189,10 @@ def main():
     titulo = 'Referencia no Gazebo (I7.0)' if args.evid == 'I7.0' else f'Navegacoes no Gazebo ({args.evid})'
     md = [f'# {titulo}', '',
           'Gerado por `experiments/scripts/gazebo_ref_metrics_i70.py` a partir dos rosbags de',
-          '`experiments/results/ref_gazebo_i70/<execucoes>/bags/`. Modo de navegacao completa, Smac 2D original (campo',
-          'desligado), controlador MPPI sem critico novo. Tempo de simulacao.', '',
+          ('`experiments/results/ref_gazebo_i70/<execucoes>/bags/`. Modo de navegacao completa, Smac 2D original (campo'
+           if args.evid == 'I7.0' else '`<execucoes>/bags/`. Modo de navegacao completa; configuracao do planejador e do'),
+          ('desligado), controlador MPPI sem critico novo. Tempo de simulacao.' if args.evid == 'I7.0'
+           else 'MPPI na linha "Execucoes" abaixo. Tempo de simulacao.'), '',
           'Trajeto = pose verdadeira do robo. Fonte `model_states`: estado do modelo no Gazebo',
           '(`/gazebo/model_states`, gravado a partir de S3S1_2). Fonte `odom`: bags anteriores, sem o model_states;',
           'usa o `/odom` do plugin de tracao do Gazebo, que da a pose do mundo (a coluna "/odom - verdade" confere',

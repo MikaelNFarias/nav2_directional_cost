@@ -1129,3 +1129,99 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Verificação:** as 5 navegações do I7.1 tiveram sucesso; os `pre_*.log` mostram nenhum nó
   sobrando antes de cada lançamento.
 - **Situação:** resolvido.
+
+## P38. E8: o AMCL voltou para (0, 0), o Nav2 caiu e o lote travou por 3 h
+
+- **Data:** 2026-12-16 (E8)
+- **O que aconteceu:**
+  - Na execução 19 de 192 (Smac original, MPPI com o crítico, S1→S4, repetição 1), o lote
+    parou às 09:35 e só foi percebido às 12:51.
+  - O AMCL recebeu três `/initialpose` com (0, 0, 0) aos 7,4 s de simulação, depois da pose
+    certa da estação (1,0; 0,8). O robô passou a ser localizado fora do mapa ("Robot is out of
+    bounds of the costmap"), e o objetivo saiu de (0,00; −0,00).
+  - Logo depois, o container do Nav2 morreu com SIGSEGV (pego pelo tratador de sinais do
+    GraphicsMagick, "Magick: abort due to signal 11", código −6), com a navegação em curso.
+  - O navegador (`gazebo_ref_i70.py`) esperou os 600 s do limite e travou em `cancelTask()`,
+    que espera sem limite a resposta de um servidor que já não existe.
+- **Causa:**
+  - A pose zero vem do `BasicNavigator` do nav2_simple_commander instalado. Em
+    `waitUntilNav2Active()`, se o `/amcl_pose` ainda não chegou, ele publica `initial_pose`, que
+    por padrão é (0, 0, 0). É uma corrida: em todo o histórico (I7.0, I7.1 e as 18 execuções
+    anteriores do E8), só esta execução tem essa mensagem ("Publishing Initial Pose").
+  - O SIGSEGV não foi investigado (sem core dump). É a mesma assinatura do aborto no
+    desligamento (P36), mas aqui no meio da navegação, com o robô localizado fora do mapa. Não dá
+    para dizer em que componente ocorreu (MPPI, crítico, costmap ou outro).
+- **O que foi feito** (só nos scripts do experimento; nenhum código do Nav2 nem do plugin):
+  - `gazebo_ref_i70.py`: com `--pair`, `nav.initial_pose` passa a ser a estação de início
+    (carimbo zero). Se a corrida acontecer de novo, o AMCL recebe a mesma pose do
+    `set_initial_pose`.
+  - `gazebo_ref_isolada_i70.sh`: durante a navegação, vigia o log da simulação. Se aparecer
+    "process has died" antes do fim, encerra o navegador e a simulação, registra a queda em
+    `quedas.csv` e guarda os logs e o bag com o sufixo `_queda<tentativa>`. Depois relança a
+    execução, dentro das 3 tentativas. As quedas entram no resumo do E8 por configuração.
+  - A tentativa que caiu ficou em `experiments/results/E8/orig_critico/logs/*_S1S4_1_queda1.log`
+    e em `bags/S1S4_1_queda1`, registrada em `quedas.csv`. O lote foi retomado às 12:53 a partir
+    dela.
+- **Verificação:**
+  - Na retomada, S1S4_1 saiu com uma única "Setting pose" em (1,000; 0,800).
+  - A vigia não confunde o aborto do desligamento (P36) com queda: ele só aparece depois que o
+    navegador termina.
+- **Tropeço na retomada:**
+  - Relancei o lote às 12:53 com `&` num shell não interativo, de novo o caso do P33. O
+    SIGINT ficou ignorado por herança (`SigIgn` do launch com o bit do SIGINT).
+  - Em cada execução, o `derruba` esperou 60 s e mandou SIGTERM ao grupo ("launch ... nao
+    encerrou com SIGINT em 60 s", 22 vezes no `lote.log`). O gzserver da execução anterior
+    sobrava e era encerrado pela conferência de nós.
+  - As navegações e os bags dessas execuções (19 a 41) estão completos: a navegação já tinha
+    terminado e o bag é fechado pelo navegador. Só o lote ficou mais lento, cerca de 170 s por
+    execução em vez de cerca de 90 s.
+  - Às 13:58, deixei a execução em curso terminar, encerrei o gzserver que sobrou (pelo PID) e
+    relancei o lote como tarefa de segundo plano. O launch voltou a aceitar SIGINT.
+- **Situação:** contornado. A causa do SIGSEGV continua em aberto.
+
+## P39. E8: quatro travamentos na partida e o bag gigante da queda
+
+- **Data:** 2026-12-16 (E8)
+- **O que aconteceu:**
+  - Quatro execuções não enviaram o objetivo em 180 s, o travamento do P34: campo_critico
+    S1S4_3, orig_sem S4S2_3, orig_sem S2S3_3 e campo_sem S2S4_4.
+  - Nos quatro casos, a conferência não achou nenhum nó sobrando antes do lançamento.
+  - O bag da tentativa que caiu no P38 (`orig_critico/bags/S1S4_1_queda1`) tem 935 MB: o
+    `ros2 bag record` seguiu gravando durante as 3 h em que o lote ficou parado.
+- **Causa:**
+  - Travamentos: a mesma do P34, não esclarecida.
+  - Bag: consequência direta do travamento do P38.
+- **O que foi feito:**
+  - O próprio script tratou os quatro travamentos: guardou os logs como `*_travado1.log` e
+    relançou. A segunda tentativa usou o ROS_DOMAIN_ID 80, por causa da regra "travamento sem
+    nos sobrando", e as quatro tiveram sucesso no lançamento.
+  - O bag da queda ficou fora do repositório (`.gitignore`), porque passa do limite de 100 MB
+    por arquivo do GitHub. Os logs dessa tentativa estão versionados.
+- **Verificação:** cada uma das quatro tem uma linha só no `runs.csv` da sua configuração, e o
+  `lote.log` registra o relançamento.
+- **Situação:** registrado. Com cerca de 2 % das partidas travando, o travamento do P34 continua
+  em aberto.
+
+## P40. E8: o crítico desacelera o robô na contramão e o AMCL diverge depois da falha
+
+- **Data:** 2026-12-16 (E8)
+- **O que aconteceu** (achados do resumo `docs/evidencias/E8/resumo.md`, sem ajuste nenhum):
+  - **Desaceleração.** Com o Smac original, o crítico (peso 2,5) não tirou o robô da contramão
+    do corredor A no S3→S1: 7,70 m de contramão, a mesma distância (13,15 m contra 13,07 m).
+    Mas a viagem levou 15,6 s a mais (73,6 s contra 58,0 s). O custo do crítico é proporcional
+    ao comprimento percorrido na contramão dentro do horizonte, por isso trajetórias mais lentas
+    custam menos e o MPPI escolhe ir devagar.
+  - **Saída da contramão.** Nos pares diagonais S1→S4, S2→S3, S3→S2 e S4→S1, o plano inicial do
+    Smac original tem de 2,6 a 4,7 m de contramão. Com o crítico, a contramão do trajeto
+    executado foi 0, com +0,03 a +0,33 m de distância e +0,2 a +6,3 s. O controlador se afastou do
+    plano nos trechos curtos.
+  - **AMCL depois da falha.** Nas 12 falhas (todas na lombada do corredor C), o erro do AMCL
+    passou de 0,5 m antes da falha de progresso em só 5. Nas outras 7, isso aconteceu depois. O
+    robô parado e inclinado na lombada parece levar o AMCL a divergir, e não o contrário.
+- **Causa:**
+  - Desaceleração: propriedade da formulação (custo integrado no comprimento, não no tempo).
+  - AMCL: não investigada, só a ordem dos eventos.
+- **O que foi feito:** nada; o E8 é só medição. Fica para a escolha da formulação e do peso.
+- **Verificação:** tabelas "Por configuracao e par" e "Falhas" do resumo (colunas "Erro AMCL na
+  falha" e "AMCL > 0,5 m desde").
+- **Situação:** registrado.

@@ -768,6 +768,39 @@ execuções ficam em `experiments/results/mppi_critic_i71/`. O resumo
 (`docs/evidencias/I7.1/navegacoes.md`) compara as navegações com a referência do I7.0 e mostra a
 magnitude de cada crítico por ciclo, com os ciclos dentro e fora do corredor A separados.
 
+## Navegação completa 2 × 2 (E8)
+
+Planejador (Smac original ou com o `field_warehouse`, λ = 2) × controlador (MPPI sem o crítico ou
+com o crítico direcional, peso 2,5, potência 1). São 12 pares ordenados entre S1 e S4, com 4
+repetições por par e configuração: 192 navegações, cada uma num lançamento próprio do Gazebo.
+
+- **Ordem intercalada e sorteada** com semente fixa, repetição por repetição
+  (`experiments/config/E8_ordem.csv`).
+- **Parâmetros** em `experiments/config/E8_nav2_params.yaml`: o `nav2_params_burger.yaml` com o
+  peso do crítico em 2,5. Os dois arquivos são gerados por `e8_prepara.py`.
+- **Lote retomável:** pula as execuções que já estão no `runs.csv` de cada configuração.
+- **Partidas travadas** (P34): relançadas.
+- **Quedas do Nav2 no meio da navegação** (P38): registradas em `quedas.csv` e relançadas.
+- **Ignorado pelo git:** o bag da tentativa que caiu no P38 (`orig_critico/bags/S1S4_1_queda1`,
+  935 MB). Os logs dessa tentativa estão versionados.
+
+```bash
+python3 experiments/scripts/e8_prepara.py           # parametros e ordem (ja gerados)
+bash experiments/scripts/e8_lote.sh                 # ~4 h; rodar como tarefa de fundo, nao com & (P33)
+python3 experiments/scripts/e8_resumo.py --recalcular   # metricas, falhas e docs/evidencias/E8/resumo.md
+```
+
+Saídas:
+
+- `experiments/results/E8/<config>/`: bags, logs, `runs.csv`, `metricas.csv` e `falhas.csv`.
+- `experiments/results/E8/resumo_por_par.csv`.
+- `docs/evidencias/E8/`:
+  - `resumo.md`: por configuração, por configuração e par, comparação pareada e falhas;
+  - `metricas_<config>.md`;
+  - `falhas_<config>.md`.
+
+Achados registrados no diário: P38 a P40.
+
 ## Capturas para o texto
 
 `rviz/warehouse_capture.rviz` mostra só o mapa, o costmap global, o plano

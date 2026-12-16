@@ -1,0 +1,433 @@
+[INFO] [launch]: All log files can be found below /home/mikael/.ros/log/2026-12-16-16-46-51-475400-mikael-428909
+[INFO] [launch]: Default logging verbosity is set to INFO
+urdf_file_name : turtlebot3_burger.urdf
+[INFO] [gzserver-1]: process started with pid [428926]
+[INFO] [robot_state_publisher-2]: process started with pid [428928]
+[INFO] [spawn_entity.py-3]: process started with pid [428930]
+[INFO] [component_container_isolated-4]: process started with pid [428932]
+[robot_state_publisher-2] [INFO] [1797450412.477844742] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-2] [INFO] [1797450412.477894455] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-2] [INFO] [1797450412.477899286] [robot_state_publisher]: got segment base_scan
+[robot_state_publisher-2] [INFO] [1797450412.477901949] [robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-2] [INFO] [1797450412.477904609] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-2] [INFO] [1797450412.477907059] [robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-2] [INFO] [1797450412.477909630] [robot_state_publisher]: got segment wheel_right_link
+[component_container_isolated-4] [INFO] [1797450412.533361784] [nav2_container]: Load Library: /opt/ros/humble/lib/libmap_server_core.so
+[component_container_isolated-4] [INFO] [1797450412.539635028] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_map_server::CostmapFilterInfoServer>
+[component_container_isolated-4] [INFO] [1797450412.539658255] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_map_server::MapSaver>
+[component_container_isolated-4] [INFO] [1797450412.539661327] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_map_server::MapServer>
+[component_container_isolated-4] [INFO] [1797450412.539664006] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_map_server::MapServer>
+[component_container_isolated-4] [INFO] [1797450412.542605925] [map_server]: 
+[component_container_isolated-4] 	map_server lifecycle node launched. 
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/map_server' in container '/nav2_container'
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.542632888] [map_server]: Creating
+[component_container_isolated-4] [INFO] [1797450412.544820504] [nav2_container]: Load Library: /opt/ros/humble/lib/libamcl_core.so
+[component_container_isolated-4] [INFO] [1797450412.546432341] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_amcl::AmclNode>
+[component_container_isolated-4] [INFO] [1797450412.546442570] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_amcl::AmclNode>
+[component_container_isolated-4] [INFO] [1797450412.548554239] [amcl]: 
+[component_container_isolated-4] 	amcl lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.548760244] [amcl]: Creating
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/amcl' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.550252967] [nav2_container]: Load Library: /opt/ros/humble/lib/libnav2_lifecycle_manager_core.so
+[component_container_isolated-4] [INFO] [1797450412.550638948] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_lifecycle_manager::LifecycleManager>
+[component_container_isolated-4] [INFO] [1797450412.550646889] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_lifecycle_manager::LifecycleManager>
+[component_container_isolated-4] [INFO] [1797450412.552814249] [lifecycle_manager_localization]: Creating
+[component_container_isolated-4] [INFO] [1797450412.553683530] [lifecycle_manager_localization]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/lifecycle_manager_localization' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.555311331] [lifecycle_manager_localization]: [34m[1mStarting managed nodes bringup...[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.555341577] [lifecycle_manager_localization]: [34m[1mConfiguring map_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.555429859] [map_server]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.555472595] [map_io]: Loading yaml file: /home/mikael/Desktop/tcc_2.0/install/directional_cost_bringup/share/directional_cost_bringup/maps/warehouse.yaml
+[component_container_isolated-4] [INFO] [1797450412.555610300] [map_io]: resolution: 0.05
+[component_container_isolated-4] [INFO] [1797450412.555613964] [map_io]: origin[0]: 0
+[component_container_isolated-4] [INFO] [1797450412.555616136] [map_io]: origin[1]: 0
+[component_container_isolated-4] [INFO] [1797450412.555618077] [map_io]: origin[2]: 0
+[component_container_isolated-4] [INFO] [1797450412.555620290] [map_io]: free_thresh: 0.196
+[component_container_isolated-4] [INFO] [1797450412.555622518] [map_io]: occupied_thresh: 0.65
+[component_container_isolated-4] [INFO] [1797450412.555624996] [map_io]: mode: trinary
+[component_container_isolated-4] [INFO] [1797450412.555627685] [map_io]: negate: 0
+[component_container_isolated-4] [INFO] [1797450412.555738660] [map_io]: Loading image_file: /home/mikael/Desktop/tcc_2.0/install/directional_cost_bringup/share/directional_cost_bringup/maps/warehouse.pgm
+[component_container_isolated-4] [INFO] [1797450412.558345418] [map_io]: Read map /home/mikael/Desktop/tcc_2.0/install/directional_cost_bringup/share/directional_cost_bringup/maps/warehouse.pgm: 300 X 160 map @ 0.05 m/cell
+[component_container_isolated-4] [INFO] [1797450412.559390535] [lifecycle_manager_localization]: [34m[1mConfiguring amcl[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.559457469] [amcl]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.559531484] [amcl]: initTransforms
+[component_container_isolated-4] [INFO] [1797450412.563374186] [amcl]: initPubSub
+[component_container_isolated-4] [INFO] [1797450412.564373542] [amcl]: Subscribed to map topic.
+[component_container_isolated-4] [INFO] [1797450412.565150763] [lifecycle_manager_localization]: [34m[1mActivating map_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.565230585] [map_server]: Activating
+[component_container_isolated-4] [INFO] [1797450412.565301051] [map_server]: Creating bond (map_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450412.565344779] [amcl]: Received a 300 X 160 map @ 0.050 m/pix
+[component_container_isolated-4] [INFO] [1797450412.666560015] [lifecycle_manager_localization]: Server map_server connected with bond.
+[component_container_isolated-4] [INFO] [1797450412.666610409] [lifecycle_manager_localization]: [34m[1mActivating amcl[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.666793935] [amcl]: Activating
+[component_container_isolated-4] [INFO] [1797450412.666816257] [amcl]: initialPoseReceived
+[component_container_isolated-4] [INFO] [1797450412.666856147] [amcl]: Setting pose (0.000000): 1.000 0.800 0.000
+[component_container_isolated-4] [INFO] [1797450412.667124419] [amcl]: Creating bond (amcl) to lifecycle manager.
+[spawn_entity.py-3] [INFO] [1797450412.696590601] [spawn_entity]: Spawn Entity started
+[spawn_entity.py-3] [INFO] [1797450412.696772986] [spawn_entity]: Loading entity XML from file /opt/ros/humble/share/turtlebot3_gazebo/models/turtlebot3_burger/model.sdf
+[spawn_entity.py-3] [INFO] [1797450412.697228531] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-3] [INFO] [1797450412.697372421] [spawn_entity]: Waiting for service /spawn_entity
+[component_container_isolated-4] [INFO] [1797450412.709563849] [nav2_container]: Load Library: /opt/ros/humble/lib/libcontroller_server_core.so
+[component_container_isolated-4] [INFO] [1797450412.710852580] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_controller::ControllerServer>
+[component_container_isolated-4] [INFO] [1797450412.710865167] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_controller::ControllerServer>
+[component_container_isolated-4] [INFO] [1797450412.713880096] [controller_server]: 
+[component_container_isolated-4] 	controller_server lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.716129307] [controller_server]: Creating controller server
+[component_container_isolated-4] [INFO] [1797450412.719352517] [local_costmap.local_costmap]: 
+[component_container_isolated-4] 	local_costmap lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.719621688] [local_costmap.local_costmap]: Creating Costmap
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/controller_server' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.721003329] [nav2_container]: Load Library: /opt/ros/humble/lib/libsmoother_server_core.so
+[component_container_isolated-4] [INFO] [1797450412.721781487] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_smoother::SmootherServer>
+[component_container_isolated-4] [INFO] [1797450412.721792574] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_smoother::SmootherServer>
+[component_container_isolated-4] [INFO] [1797450412.724755643] [smoother_server]: 
+[component_container_isolated-4] 	smoother_server lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.725602283] [smoother_server]: Creating smoother server
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/smoother_server' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.726933819] [nav2_container]: Load Library: /opt/ros/humble/lib/libplanner_server_core.so
+[component_container_isolated-4] [INFO] [1797450412.727356070] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_planner::PlannerServer>
+[component_container_isolated-4] [INFO] [1797450412.727363475] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_planner::PlannerServer>
+[component_container_isolated-4] [INFO] [1797450412.730631119] [planner_server]: 
+[component_container_isolated-4] 	planner_server lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.731452536] [planner_server]: Creating
+[component_container_isolated-4] [INFO] [1797450412.734961610] [global_costmap.global_costmap]: 
+[component_container_isolated-4] 	global_costmap lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.735199346] [global_costmap.global_costmap]: Creating Costmap
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/planner_server' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.736740289] [nav2_container]: Load Library: /opt/ros/humble/lib/libbehavior_server_core.so
+[component_container_isolated-4] [INFO] [1797450412.738173115] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<behavior_server::BehaviorServer>
+[component_container_isolated-4] [INFO] [1797450412.738184698] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<behavior_server::BehaviorServer>
+[component_container_isolated-4] [INFO] [1797450412.741741268] [behavior_server]: 
+[component_container_isolated-4] 	behavior_server lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/behavior_server' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.743717873] [nav2_container]: Load Library: /opt/ros/humble/lib/libbt_navigator_core.so
+[component_container_isolated-4] [INFO] [1797450412.744628784] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_bt_navigator::BtNavigator>
+[component_container_isolated-4] [INFO] [1797450412.744639099] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_bt_navigator::BtNavigator>
+[component_container_isolated-4] [INFO] [1797450412.748667108] [bt_navigator]: 
+[component_container_isolated-4] 	bt_navigator lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.748698851] [bt_navigator]: Creating
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/bt_navigator' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.749906708] [nav2_container]: Load Library: /opt/ros/humble/lib/libwaypoint_follower_core.so
+[component_container_isolated-4] [INFO] [1797450412.750382010] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_waypoint_follower::WaypointFollower>
+[component_container_isolated-4] [INFO] [1797450412.750399229] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_waypoint_follower::WaypointFollower>
+[component_container_isolated-4] [INFO] [1797450412.754416403] [waypoint_follower]: 
+[component_container_isolated-4] 	waypoint_follower lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[component_container_isolated-4] [INFO] [1797450412.754641849] [waypoint_follower]: Creating
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/waypoint_follower' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.755742019] [nav2_container]: Load Library: /opt/ros/humble/lib/libvelocity_smoother_core.so
+[component_container_isolated-4] [INFO] [1797450412.756142591] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_velocity_smoother::VelocitySmoother>
+[component_container_isolated-4] [INFO] [1797450412.756151038] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_velocity_smoother::VelocitySmoother>
+[component_container_isolated-4] [INFO] [1797450412.760447704] [velocity_smoother]: 
+[component_container_isolated-4] 	velocity_smoother lifecycle node launched. 
+[component_container_isolated-4] 	Waiting on external lifecycle transitions to activate
+[component_container_isolated-4] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/velocity_smoother' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.761384360] [nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_lifecycle_manager::LifecycleManager>
+[component_container_isolated-4] [INFO] [1797450412.761396146] [nav2_container]: Instantiate class: rclcpp_components::NodeFactoryTemplate<nav2_lifecycle_manager::LifecycleManager>
+[component_container_isolated-4] [INFO] [1797450412.765450221] [lifecycle_manager_navigation]: Creating
+[INFO] [launch_ros.actions.load_composable_nodes]: Loaded node '/lifecycle_manager_navigation' in container '/nav2_container'
+[component_container_isolated-4] [INFO] [1797450412.766439308] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.770411572] [lifecycle_manager_localization]: Server amcl connected with bond.
+[component_container_isolated-4] [INFO] [1797450412.770438444] [lifecycle_manager_localization]: [34m[1mManaged nodes are active[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.770453268] [lifecycle_manager_localization]: [34m[1mCreating bond timer...[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.770634922] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.770652241] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.770716561] [controller_server]: Configuring controller interface
+[component_container_isolated-4] [INFO] [1797450412.770833298] [controller_server]: getting goal checker plugins..
+[component_container_isolated-4] [INFO] [1797450412.770899798] [controller_server]: Controller frequency set to 20.0000Hz
+[component_container_isolated-4] [INFO] [1797450412.770918874] [local_costmap.local_costmap]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.772537165] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[component_container_isolated-4] [INFO] [1797450412.774251273] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[component_container_isolated-4] [INFO] [1797450412.776640514] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[component_container_isolated-4] [INFO] [1797450412.776653054] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[component_container_isolated-4] [INFO] [1797450412.776984472] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[component_container_isolated-4] [INFO] [1797450412.780273414] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[component_container_isolated-4] [INFO] [1797450412.780665250] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[component_container_isolated-4] [INFO] [1797450412.780828874] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[component_container_isolated-4] [INFO] [1797450412.781343704] [controller_server]: Created controller : FollowPath of type nav2_mppi_controller::MPPIController
+[component_container_isolated-4] [INFO] [1797450412.782216753] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[component_container_isolated-4] [INFO] [1797450412.783159968] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[component_container_isolated-4] [INFO] [1797450412.783188753] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[component_container_isolated-4] [INFO] [1797450412.783573444] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on circular cost.
+[component_container_isolated-4] [INFO] [1797450412.783583948] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[component_container_isolated-4] [INFO] [1797450412.784763397] [controller_server]: DirectionalCritic: desligado, peso 2.500, potencia 1, campo "/home/mikael/Desktop/tcc_2.0/install/directional_cost_bringup/share/directional_cost_bringup/config/field_warehouse.yaml"
+[component_container_isolated-4] [INFO] [1797450412.784777027] [controller_server]: Critic loaded : mppi::critics::DirectionalCritic
+[component_container_isolated-4] [INFO] [1797450412.784990719] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[component_container_isolated-4] [INFO] [1797450412.784999768] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[component_container_isolated-4] [INFO] [1797450412.785195848] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, and 0.500000 angular threshold.
+[component_container_isolated-4] [INFO] [1797450412.785204953] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[component_container_isolated-4] [INFO] [1797450412.785564723] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[component_container_isolated-4] [INFO] [1797450412.785573777] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[component_container_isolated-4] [INFO] [1797450412.785809268] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[component_container_isolated-4] [INFO] [1797450412.786143028] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Reversing not allowed.
+[component_container_isolated-4] [INFO] [1797450412.786151279] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[component_container_isolated-4] [INFO] [1797450412.786344465] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[component_container_isolated-4] [INFO] [1797450412.786352377] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[component_container_isolated-4] [INFO] [1797450412.790834216] [controller_server]: Optimizer reset
+[component_container_isolated-4] [INFO] [1797450412.792637735] [MPPIController]: Configured MPPI Controller: FollowPath
+[component_container_isolated-4] [INFO] [1797450412.792648149] [controller_server]: Controller Server has FollowPath  controllers available.
+[component_container_isolated-4] [INFO] [1797450412.795347667] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.795399126] [smoother_server]: Configuring smoother server
+[component_container_isolated-4] [INFO] [1797450412.797612351] [smoother_server]: Created smoother : simple_smoother of type nav2_smoother::SimpleSmoother
+[component_container_isolated-4] [INFO] [1797450412.797903729] [smoother_server]: Smoother Server has simple_smoother  smoothers available.
+[component_container_isolated-4] [INFO] [1797450412.799742661] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.799784804] [planner_server]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.799806293] [global_costmap.global_costmap]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.801401837] [global_costmap.global_costmap]: Using plugin "static_layer"
+[component_container_isolated-4] [INFO] [1797450412.801794302] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[component_container_isolated-4] [INFO] [1797450412.802012591] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[component_container_isolated-4] [INFO] [1797450412.802023929] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[component_container_isolated-4] [INFO] [1797450412.802296610] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[component_container_isolated-4] [INFO] [1797450412.803656382] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[component_container_isolated-4] [INFO] [1797450412.803670211] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[component_container_isolated-4] [INFO] [1797450412.804064889] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[component_container_isolated-4] [INFO] [1797450412.808137120] [planner_server]: Created global planner plugin GridBased of type nav2_smac_planner/SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450412.808167785] [planner_server]: Configuring GridBased of type SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450412.808897383] [planner_server]: GridBased: custo direcional desligado
+[component_container_isolated-4] [INFO] [1797450412.809573645] [planner_server]: Configured plugin GridBased of type SmacPlanner2D with tolerance 0.12, maximum iterations 1000000, max on approach iterations 1000, and allowing unknown traversal.
+[component_container_isolated-4] [INFO] [1797450412.809604728] [planner_server]: Planner Server has GridBased  planners available.
+[component_container_isolated-4] [INFO] [1797450412.812422751] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.812481535] [behavior_server]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.814578958] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors/Spin
+[component_container_isolated-4] [INFO] [1797450412.815029527] [behavior_server]: Configuring spin
+[component_container_isolated-4] [INFO] [1797450412.816768214] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors/BackUp
+[component_container_isolated-4] [INFO] [1797450412.817189660] [behavior_server]: Configuring backup
+[component_container_isolated-4] [INFO] [1797450412.818820497] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors/DriveOnHeading
+[component_container_isolated-4] [INFO] [1797450412.819220371] [behavior_server]: Configuring drive_on_heading
+[component_container_isolated-4] [INFO] [1797450412.820907683] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors/AssistedTeleop
+[component_container_isolated-4] [INFO] [1797450412.821683009] [behavior_server]: Configuring assisted_teleop
+[component_container_isolated-4] [INFO] [1797450412.823819022] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors/Wait
+[component_container_isolated-4] [INFO] [1797450412.824166847] [behavior_server]: Configuring wait
+[component_container_isolated-4] [INFO] [1797450412.825719010] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.825780103] [bt_navigator]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.859130992] [lifecycle_manager_navigation]: [34m[1mConfiguring waypoint_follower[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.859206273] [waypoint_follower]: Configuring
+[component_container_isolated-4] [INFO] [1797450412.864853698] [waypoint_follower]: Created waypoint_task_executor : wait_at_waypoint of type nav2_waypoint_follower::WaitAtWaypoint
+[component_container_isolated-4] [INFO] [1797450412.865366805] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.865433561] [velocity_smoother]: Configuring velocity smoother
+[component_container_isolated-4] [INFO] [1797450412.866817760] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450412.866878046] [controller_server]: Activating
+[component_container_isolated-4] [INFO] [1797450412.866900585] [local_costmap.local_costmap]: Activating
+[component_container_isolated-4] [INFO] [1797450412.866907849] [local_costmap.local_costmap]: Checking transform
+[component_container_isolated-4] [INFO] [1797450412.866917291] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[component_container_isolated-4] [INFO] [1797450412.872149085] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 300 X 160 at 0.050000 m/pix
+[gzserver-1] [INFO] [1797450413.087842200] [gazebo.gazebo_ros_state]: Publishing states of gazebo models at [/gazebo/model_states]
+[gzserver-1] [INFO] [1797450413.088487160] [gazebo.gazebo_ros_state]: Publishing states of gazebo links at [/gazebo/link_states]
+[spawn_entity.py-3] [INFO] [1797450413.201266808] [spawn_entity]: Calling service /spawn_entity
+[gzserver-1] [INFO] [1797450413.289330535] [turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-3] [INFO] [1797450413.332094217] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [burger]
+[component_container_isolated-4] [INFO] [1797450413.366979304] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gzserver-1] [INFO] [1797450413.446066624] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797450413.446097172] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797450413.446759825] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[gzserver-1] [INFO] [1797450413.447901420] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[gzserver-1] [INFO] [1797450413.449301232] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[gzserver-1] [INFO] [1797450413.455305474] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797450413.455327431] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-3]: process has finished cleanly [pid 428930]
+[component_container_isolated-4] [INFO] [1797450413.661289284] [amcl]: createLaserObject
+[component_container_isolated-4] [INFO] [1797450413.867218097] [local_costmap.local_costmap]: start
+[component_container_isolated-4] [WARN] [1797450414.068863336] [controller_server]: Parameter controller_server.verbose not found
+[component_container_isolated-4] [INFO] [1797450414.075341731] [controller_server]: Optimizer reset
+[component_container_isolated-4] [INFO] [1797450414.075550390] [MPPIController]: Activated MPPI Controller: FollowPath
+[component_container_isolated-4] [INFO] [1797450414.075568319] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450414.178019265] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[component_container_isolated-4] [INFO] [1797450414.178113214] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450414.178543427] [smoother_server]: Activating
+[component_container_isolated-4] [INFO] [1797450414.178633822] [smoother_server]: Creating bond (smoother_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450414.284042300] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[component_container_isolated-4] [INFO] [1797450414.284116245] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450414.284444971] [planner_server]: Activating
+[component_container_isolated-4] [INFO] [1797450414.284564108] [global_costmap.global_costmap]: Activating
+[component_container_isolated-4] [INFO] [1797450414.284594098] [global_costmap.global_costmap]: Checking transform
+[component_container_isolated-4] [INFO] [1797450414.284706976] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 0.965000 but the earliest data is at time 1.349000, when looking up transform from frame [base_link] to frame [map]
+[component_container_isolated-4] [INFO] [1797450414.784995955] [global_costmap.global_costmap]: start
+[component_container_isolated-4] [INFO] [1797450415.837110260] [planner_server]: Activating plugin GridBased of type SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450415.839461954] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450415.944697410] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[component_container_isolated-4] [INFO] [1797450415.944839172] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[component_container_isolated-4] [INFO] [1797450415.945233251] [behavior_server]: Activating
+[component_container_isolated-4] [INFO] [1797450415.945292655] [behavior_server]: Activating spin
+[component_container_isolated-4] [INFO] [1797450415.945332860] [behavior_server]: Activating backup
+[component_container_isolated-4] [INFO] [1797450415.945354654] [behavior_server]: Activating drive_on_heading
+[component_container_isolated-4] [INFO] [1797450415.945374937] [behavior_server]: Activating assisted_teleop
+[component_container_isolated-4] [INFO] [1797450415.945395178] [behavior_server]: Activating wait
+[component_container_isolated-4] [INFO] [1797450415.945420575] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450416.051851248] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[component_container_isolated-4] [INFO] [1797450416.051921170] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[component_container_isolated-4] [INFO] [1797450416.052298762] [bt_navigator]: Activating
+[component_container_isolated-4] [INFO] [1797450416.080214691] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450416.182205517] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[component_container_isolated-4] [INFO] [1797450416.182313091] [lifecycle_manager_navigation]: [34m[1mActivating waypoint_follower[0m[0m
+[component_container_isolated-4] [INFO] [1797450416.182853513] [waypoint_follower]: Activating
+[component_container_isolated-4] [INFO] [1797450416.182948922] [waypoint_follower]: Creating bond (waypoint_follower) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450416.289702998] [lifecycle_manager_navigation]: Server waypoint_follower connected with bond.
+[component_container_isolated-4] [INFO] [1797450416.289772810] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[component_container_isolated-4] [INFO] [1797450416.290181846] [velocity_smoother]: Activating
+[component_container_isolated-4] [INFO] [1797450416.290267512] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450416.396876825] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[component_container_isolated-4] [INFO] [1797450416.396991814] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[component_container_isolated-4] [INFO] [1797450416.397017113] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[component_container_isolated-4] [INFO] [1797450425.713737895] [bt_navigator]: Begin navigating from current location (1.00, 0.80) to (14.00, 7.20)
+[component_container_isolated-4] [INFO] [1797450425.745720730] [controller_server]: Received a goal, begin computing control effort.
+[component_container_isolated-4] [WARN] [1797450425.745884423] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[component_container_isolated-4] [INFO] [1797450425.754419920] [controller_server]: Optimizer reset
+[component_container_isolated-4] [INFO] [1797450426.796142271] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450427.846108378] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450428.896119744] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450429.896113725] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450430.946247854] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [WARN] [1797450431.946882052] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.0000 Hz
+[component_container_isolated-4] [INFO] [1797450431.996128618] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450432.996148651] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450434.046208563] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [WARN] [1797450435.043389304] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.0000 Hz
+[component_container_isolated-4] [INFO] [1797450435.096141384] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450436.096242486] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450437.146112184] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450438.196141494] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450439.196129510] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450440.246119776] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450441.246112345] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450442.296116558] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450443.296131212] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450444.346135218] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450445.396160567] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450446.396129988] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450447.446132092] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450448.446134117] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450449.496118215] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450450.546114162] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450451.546136096] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450452.596238207] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450453.596232431] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450454.646107242] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450455.696113904] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450456.696113617] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450457.746143453] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450458.746115374] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450459.796149489] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450460.846114698] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450461.846217914] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450462.896154705] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450463.896141023] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450464.946144505] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450465.946109606] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450466.996111572] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450468.046218096] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450469.046217867] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450470.096229194] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450471.096128039] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450472.146139949] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450473.146126821] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450474.196117413] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450475.196215978] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450476.246233315] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450477.296137180] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450478.296138006] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450479.346184435] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450480.346129803] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450481.396118237] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450482.446128786] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450483.446108881] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450484.496110499] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450485.496231142] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450486.546150914] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450487.546103525] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450488.596143625] [controller_server]: Passing new path to controller.
+[component_container_isolated-4] [INFO] [1797450488.905302421] [controller_server]: Reached the goal!
+[component_container_isolated-4] [INFO] [1797450488.944113774] [bt_navigator]: Goal succeeded
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [component_container_isolated-4]: sending signal 'SIGINT' to process[component_container_isolated-4]
+[INFO] [robot_state_publisher-2]: sending signal 'SIGINT' to process[robot_state_publisher-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[component_container_isolated-4] [INFO] [1797450490.805779386] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[component_container_isolated-4] [INFO] [1797450490.805849295] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[component_container_isolated-4] [INFO] [1797450490.805910851] [bt_navigator]: Deactivating
+[component_container_isolated-4] [INFO] [1797450490.805937672] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[robot_state_publisher-2] [INFO] [1797450490.806698428] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[component_container_isolated-4] [INFO] [1797450490.816227792] [bt_navigator]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450490.876830301] [bt_navigator]: Completed Cleaning up
+[component_container_isolated-4] [INFO] [1797450490.876863709] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.876869129] [velocity_smoother]: Running Nav2 LifecycleNode rcl preshutdown (velocity_smoother)
+[component_container_isolated-4] [INFO] [1797450490.876879273] [velocity_smoother]: Deactivating
+[component_container_isolated-4] [INFO] [1797450490.876886970] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.887243843] [velocity_smoother]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450490.888816460] [velocity_smoother]: Destroying bond (velocity_smoother) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.888824740] [behavior_server]: Running Nav2 LifecycleNode rcl preshutdown (behavior_server)
+[component_container_isolated-4] [INFO] [1797450490.888833561] [behavior_server]: Deactivating
+[component_container_isolated-4] [INFO] [1797450490.888846766] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.899088428] [behavior_server]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450490.902116202] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.902131116] [smoother_server]: Running Nav2 LifecycleNode rcl preshutdown (smoother_server)
+[component_container_isolated-4] [INFO] [1797450490.902142103] [smoother_server]: Deactivating
+[component_container_isolated-4] [INFO] [1797450490.902150186] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.912394899] [smoother_server]: Cleaning up
+[INFO] [robot_state_publisher-2]: process has finished cleanly [pid 428928]
+[component_container_isolated-4] [INFO] [1797450490.923893341] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450490.923907192] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[component_container_isolated-4] [INFO] [1797450490.923920118] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[INFO] [gzserver-1]: process has finished cleanly [pid 428926]
+[component_container_isolated-4] [INFO] [1797450491.004181746] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[component_container_isolated-4] [INFO] [1797450491.004324625] [planner_server]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.004381782] [global_costmap.global_costmap]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.785613024] [planner_server]: Deactivating plugin GridBased of type SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450491.785743733] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.795962094] [planner_server]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.810388724] [global_costmap.global_costmap]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.812373803] [planner_server]: Cleaning up plugin GridBased of type SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450491.812532219] [planner_server]: Destroying plugin GridBased of type SmacPlanner2D
+[component_container_isolated-4] [INFO] [1797450491.817954977] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.817970323] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[component_container_isolated-4] [INFO] [1797450491.817980829] [controller_server]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.817992954] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[component_container_isolated-4] [INFO] [1797450491.818001991] [local_costmap.local_costmap]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.867759267] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.878152447] [controller_server]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.878271838] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[component_container_isolated-4] [INFO] [1797450491.878860389] [local_costmap.local_costmap]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.902708104] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.902732817] [lifecycle_manager_localization]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_localization)
+[component_container_isolated-4] [INFO] [1797450491.902740043] [lifecycle_manager_localization]: [34m[1mTerminating bond timer...[0m[0m
+[component_container_isolated-4] [INFO] [1797450491.925220831] [waypoint_follower]: Running Nav2 LifecycleNode rcl preshutdown (waypoint_follower)
+[component_container_isolated-4] [INFO] [1797450491.925306542] [waypoint_follower]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.925332430] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.935656243] [waypoint_follower]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.942249112] [waypoint_follower]: Destroying bond (waypoint_follower) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.942269362] [amcl]: Running Nav2 LifecycleNode rcl preshutdown (amcl)
+[component_container_isolated-4] [INFO] [1797450491.942291200] [amcl]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.942308944] [amcl]: Destroying bond (amcl) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.952682458] [amcl]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.959925397] [amcl]: Destroying bond (amcl) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.959952200] [map_server]: Running Nav2 LifecycleNode rcl preshutdown (map_server)
+[component_container_isolated-4] [INFO] [1797450491.959969338] [map_server]: Deactivating
+[component_container_isolated-4] [INFO] [1797450491.959980836] [map_server]: Destroying bond (map_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450491.970219144] [map_server]: Cleaning up
+[component_container_isolated-4] [INFO] [1797450491.970261473] [map_server]: Destroying bond (map_server) to lifecycle manager.
+[component_container_isolated-4] [INFO] [1797450492.000615012] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[component_container_isolated-4] [INFO] [1797450492.008721027] [velocity_smoother]: Destroying
+[component_container_isolated-4] [INFO] [1797450492.014390090] [waypoint_follower]: Destroying
+[component_container_isolated-4] [INFO] [1797450492.018647023] [bt_navigator]: Destroying
+[component_container_isolated-4] [INFO] [1797450492.022711590] [behavior_server]: Destroying
+[component_container_isolated-4] Magick: abort due to signal 11 (SIGSEGV) "Segmentation Fault"...
+[ERROR] [component_container_isolated-4]: process has died [pid 428932, exit code -6, cmd '/opt/ros/humble/lib/rclcpp_components/component_container_isolated --ros-args --log-level info --ros-args -r __node:=nav2_container --params-file /tmp/launch_params_4i6sow3u --params-file /tmp/launch_params_t8a1xw35 -r /tf:=tf -r /tf_static:=tf_static'].
