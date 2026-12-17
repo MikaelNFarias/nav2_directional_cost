@@ -816,22 +816,43 @@ ros2 run directional_cost_bringup publish_stations.py
 
 ### Figuras para o texto (`docs/evidencias/figuras_texto/`)
 
-- `anel_setas_campo.png`: captura do RViz com as setas do `field_ring`, no mesmo estilo
-  de `docs/evidencias/I4/salao_setas_campo.png`. A simulação foi lançada com
-  `headless:=true planning_mode:=true show_field:=true field_file:=<field_ring.yaml>`,
-  com uma vista do RViz de cima (TopDownOrtho, escala 95, centro em (7,5; 4,0), fundo
-  branco) que mostra só o mapa e o grupo "Campo direcional" sem o q. A janela foi
-  capturada com `xwd` e recortada na área de desenho (1432 × 908).
-- `e8_S3S1_trajetos.png` e `e8_falha_orig_sem_S4S2_2.png`: saem dos bags do E8, sem
-  rodar nada novo. A primeira tem o trajeto (pose verdadeira) e o primeiro plano do
-  S3 → S1, na 1ª repetição com sucesso de cada configuração. A segunda mostra o costmap
-  global gravado logo antes da primeira falha de progresso. As células letais estão
-  separadas pelo custo do mapa estático em cada uma: livre (o fantasma de `falhas.csv`),
-  só inflação, ou letal.
+Todas seguem o mesmo padrão:
+- sem título dentro da imagem;
+- legendas em português, com vírgula decimal e sem códigos internos;
+- eixos "x (m)" e "y (m)";
+- PNG a 300 dpi.
+
+| Arquivo | Conteúdo | Origem dos dados |
+|---|---|---|
+| `campo_anel.png` | Setas do `field_ring` no RViz, no estilo da `salao_setas_campo.png` do I4 | captura (abaixo) |
+| `armazem_S3S1.png`, `armazem_S2S4.png` | Sem campo e campo sem e com penalidade da linha central, com o corredor B ampliado | mesmos dados de `plot_plans_i66.py` (I6.6) |
+| `anel_S1S4_S4S1.png` | Sem campo, campo completo e campo congelado (ψ = 0° e 180°) | mesmos dados de `plot_frozen_i81.py` (I8.1) |
+| `e7_S4S2.png`, `e7_S2S4.png` | Sem campo e campo completo, com o q, a lombada e o corredor C ampliado | mesmos dados de `e6_e7_i104.py` (I10.4) |
+| `e8_S3S1.png` | E8, S3 → S1: trajeto (pose verdadeira) e primeiro plano nas quatro configurações, 1ª repetição | bags do E8 |
+| `e8_falha_lombada.png` | E8, orig_sem S4S2_2: costmap global logo antes da primeira falha de progresso, no corredor C | bags do E8 |
+
+Na figura da falha:
+- o costmap é o de t = 43,1 s, e a primeira falha de progresso foi em t = 45,0 s;
+- o plano vigente é o de t = 44,1 s;
+- o erro do AMCL é de 0,63 m;
+- as células letais estão separadas pelo custo do mapa estático:
+  - livre: são as 17 células fantasmas de `falhas.csv`;
+  - só inflação;
+  - letal.
+
+As figuras de planos e do E8 saem de um script, sem rodar nada novo. Os scripts
+originais e as figuras em `docs/evidencias/I6.6`, `I8.1` e `I10.4` não mudaram.
 
 ```bash
 python3 experiments/scripts/figuras_texto.py [--falha orig_sem/S4S2_2]
 ```
+
+Como `campo_anel.png` foi capturada:
+- lançamento da simulação com
+  `headless:=true planning_mode:=true show_field:=true field_file:=<field_ring.yaml>`;
+- vista do RViz de cima (TopDownOrtho, escala 95, centro em (7,5; 4,0), fundo branco),
+  com só o mapa e o grupo "Campo direcional", sem o q;
+- captura da janela com `xwd`, recortada na área de desenho (1432 × 908).
 
 Na configuração normal (`warehouse.rviz`), o display TF mostra os eixos dos frames,
 mas não as setas. A seta `base_footprint` → `odom` aparecia como uma linha reta
