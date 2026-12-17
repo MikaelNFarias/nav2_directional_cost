@@ -814,6 +814,25 @@ ros2 launch directional_cost_bringup simulation.launch.py planning_mode:=true he
 ros2 run directional_cost_bringup publish_stations.py
 ```
 
+### Figuras para o texto (`docs/evidencias/figuras_texto/`)
+
+- `anel_setas_campo.png`: captura do RViz com as setas do `field_ring`, no mesmo estilo
+  de `docs/evidencias/I4/salao_setas_campo.png`. A simulação foi lançada com
+  `headless:=true planning_mode:=true show_field:=true field_file:=<field_ring.yaml>`,
+  com uma vista do RViz de cima (TopDownOrtho, escala 95, centro em (7,5; 4,0), fundo
+  branco) que mostra só o mapa e o grupo "Campo direcional" sem o q. A janela foi
+  capturada com `xwd` e recortada na área de desenho (1432 × 908).
+- `e8_S3S1_trajetos.png` e `e8_falha_orig_sem_S4S2_2.png`: saem dos bags do E8, sem
+  rodar nada novo. A primeira tem o trajeto (pose verdadeira) e o primeiro plano do
+  S3 → S1, na 1ª repetição com sucesso de cada configuração. A segunda mostra o costmap
+  global gravado logo antes da primeira falha de progresso. As células letais estão
+  separadas pelo custo do mapa estático em cada uma: livre (o fantasma de `falhas.csv`),
+  só inflação, ou letal.
+
+```bash
+python3 experiments/scripts/figuras_texto.py [--falha orig_sem/S4S2_2]
+```
+
 Na configuração normal (`warehouse.rviz`), o display TF mostra os eixos dos frames,
 mas não as setas. A seta `base_footprint` → `odom` aparecia como uma linha reta
 da origem do mapa até o robô, porque o plugin de tração do Gazebo põe o `odom`
