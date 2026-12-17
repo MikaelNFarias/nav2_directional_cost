@@ -1,0 +1,17 @@
+# GERADO por experiments/scripts/e1_campos.py. Experimento E1 (verificacao da Secao 4.3 no Smac):
+# cinco campos de teste, cada um com um tipo de regra; Smac original e completo (lambda = 2).
+# Mesmos pares do E2.
+experiment: E1
+costmap: experiments/data/costmap_global_planning.yaml
+params: directional_cost_bringup/config/nav2_params_burger_planning.yaml
+planner_id: GridBased
+fields:
+  rampa_energia: experiments/results/E1/fields/field_rampa_energia.yaml
+  rampa_par: experiments/results/E1/fields/field_rampa_par.yaml
+  uniforme: experiments/results/E1/fields/field_uniforme.yaml
+  mao_dupla: experiments/results/E1/fields/field_mao_dupla.yaml
+  mao_unica: experiments/results/E1/fields/field_mao_unica.yaml
+pair_sets:
+  stations: experiments/pairs/stations.csv
+  random_400: experiments/pairs/random_200_ida_volta.csv
+methods: [original, completo]

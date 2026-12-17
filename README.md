@@ -768,6 +768,38 @@ execuções ficam em `experiments/results/mppi_critic_i71/`. O resumo
 (`docs/evidencias/I7.1/navegacoes.md`) compara as navegações com a referência do I7.0 e mostra a
 magnitude de cada crítico por ciclo, com os ciclos dentro e fora do corredor A separados.
 
+## Verificação da Seção 4.3 no Smac (E1)
+
+Cinco campos de teste no armazém, cada um com um só tipo de regra (λ = 2, w = 2; o resto como
+em `rules_warehouse.yaml`):
+
+- (a) rampa só energia: ε = 4 e δ_max = ρ_f = ρ_l = 0, sem corredores;
+- (b) rampa só parte par: ρ_f = 10, ρ_l = 20 e ε = δ_max = 0, sem corredores;
+- (c) sentido uniforme: uma regra de mão única, sentido +x, κ0 = 1, maior que o mapa;
+- (d) mão dupla: só o corredor B, com a penalidade da linha central;
+- (e) mão única: só os corredores A e C.
+
+O Smac roda com cada campo nos 12 pares entre estações e nos 400 aleatórios do E2, e o
+resultado é comparado com o Smac original.
+
+```bash
+python3 experiments/scripts/e1_campos.py          # campos, q máximo e C_min, experiments/config/E1.yaml
+ros2 run directional_cost_experiments run_experiment experiments/config/E1.yaml
+python3 experiments/scripts/e1_resumo.py           # comparação
+```
+
+Saídas em `experiments/results/E1/`:
+- `fields/`: regras, campos e relatório do gerador;
+- `runs/`;
+- `metrics.csv`;
+- `comparacao.csv`: um par por linha, com idêntico e Hausdorff;
+- `nao_identicos.csv`: custo nas duas métricas;
+- `e1_energia.csv`: dC e ε·Δh no campo (a).
+
+O resumo fica em `docs/evidencias/E1/resumo.md`. Antes de comparar, o resumo confere que o
+original desta rodada é idêntico, célula a célula, à referência do I6.1 e ao original do E2.
+Achados no diário: P41 a P43.
+
 ## Navegação completa 2 × 2 (E8)
 
 Planejador (Smac original ou com o `field_warehouse`, λ = 2) × controlador (MPPI sem o crítico ou

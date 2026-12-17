@@ -1,0 +1,38 @@
+# GERADO por experiments/scripts/e1_campos.py: campo de teste do E1, mão única (corredores A e C)
+version: 1
+spec: ../../../../directional_cost_bringup/config/warehouse_spec.yaml
+weights:
+  w: 2.0
+  lam: 2.0
+ramp_params:
+  phi_lim_deg: 15.0
+  eps: 4.0
+  delta_max: 8.0
+  rho_f: 10.0
+  rho_l: 20.0
+transitions:
+  beta: 0.3
+  beta_c: 0.3
+centerline_penalty:
+  gamma: 0.5
+  w: 0.3
+corridors:
+- name: A
+  type: mao_unica
+  points:
+  - - 3.0
+    - 0.8
+  - - 11.0
+    - 0.8
+  width: 1.4
+  kappa0: 1.0
+- name: C
+  type: mao_unica
+  points:
+  - - 11.0
+    - 7.2
+  - - 3.0
+    - 7.2
+  width: 1.4
+  kappa0: 1.0
+ramps: []

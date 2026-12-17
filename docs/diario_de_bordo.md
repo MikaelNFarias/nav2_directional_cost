@@ -1225,3 +1225,63 @@ qualquer obstáculo do mapa. Conta como **célula fantasma** toda célula letal
 - **Verificação:** tabelas "Por configuracao e par" e "Falhas" do resumo (colunas "Erro AMCL na
   falha" e "AMCL > 0,5 m desde").
 - **Situação:** registrado.
+
+## P41. E1: caminhos diferentes do original, mas de mesmo custo (empates do Smac)
+
+- **Data:** 2026-12-17 (E1)
+- **O que aconteceu:**
+  - No campo (a), rampa só energia, o caminho bruto saiu idêntico ao original em só 4 dos 12
+    pares entre estações e em 36 dos 400 aleatórios, com Hausdorff de até 1,05 m. Pela teoria
+    (ω = ε ∇h é exato e M = c0² I), as geodésicas não mudam.
+  - Os 372 pares diferentes custam exatamente o mesmo que o original nas duas métricas:
+    |C_0(P_a) − C_0(P_0)| < 1e-6 e |C_a(P_a) − C_a(P_0)| < 1e-6. São empates: outro caminho
+    ótimo, e não outra geodésica.
+  - Também há empates nos outros campos: 41 no (b), 259 no (c), 47 no (d) e 86 no (e). No campo
+    (b), 26 pares aleatórios e 1 par entre estações empatam sem que nenhum dos dois caminhos toque
+    uma célula de rampa, ou seja, onde o campo é zero.
+  - Em nenhum campo o Smac devolveu caminho mais caro que o original na própria métrica
+    (dCf > 0 em 0 pares).
+- **Causa:** não investigada. Hipóteses:
+  - no campo (a), a heurística escalada por C_min (0,295) muda a ordem de expansão;
+  - nos demais, o custo de cada passo calculado pelo campo (raiz de uᵀMu e soma de ω·u)
+    difere do custo original nos últimos bits, e isso basta para decidir empates exatos.
+- **O que foi feito:** nada no Smac nem no modelo. O resumo separa "idêntico" de "empate" (custo
+  igual nas duas métricas).
+- **Verificação:** `experiments/results/E1/nao_identicos.csv` (dC0 e dCf por par) e a tabela
+  "Pares não idênticos" de `docs/evidencias/E1/resumo.md`.
+- **Situação:** registrado. "Pares idênticos" subestima o acordo com a teoria; o critério que
+  separa os casos é o custo.
+
+## P42. E1: o campo de sentido uniforme muda 141 caminhos
+
+- **Data:** 2026-12-17 (E1)
+- **O que aconteceu:** com uma regra de mão única cobrindo o mapa (κ = 1, e = +x em toda célula),
+  141 caminhos ficaram mais baratos no próprio campo que o original: 2 dos 12 pares entre estações
+  e 139 dos 400 aleatórios. Um campo uniforme é exato e não deveria mudar geodésicas.
+- **Causa:** a métrica do corredor usa c_b = c0: M = (1 + a)² c0² I e ω = −a c0 e. Onde c0 é
+  constante, ω é exato e as geodésicas não mudam. Mas c0 = 1 + w m/252 varia na inflação do
+  costmap, e lá d(c0 e) = ∂c0/∂y ≠ 0: o campo deixa de ser fechado. Os 141 pares mudados passam
+  todos, no caminho original ou no com campo, por células de custo m > 0. Nenhum par com os dois
+  caminhos só em células de custo 0 mudou.
+- **O que foi feito:** nada (modelo inalterado).
+- **Verificação:** contagem em `nao_identicos.csv` (campo `uniforme`, dCf < 0) cruzada com o
+  costmap congelado.
+- **Situação:** registrado. A previsão "campo uniforme não muda caminhos" só vale onde c0 é
+  constante.
+
+## P43. E1: dC ≠ ε·Δh quando o início ou o objetivo fica sobre a rampa
+
+- **Data:** 2026-12-17 (E1)
+- **O que aconteceu:** no campo (a), a diferença de custo C_a(P_a) − C_0(P_0) é igual a
+  ε·[h(B) − h(A)] em todos os pares com Δh = 0: os 12 entre estações e 352 dos 400 aleatórios,
+  incluindo os que atravessam a lombada ou a rampa inteira. Nos 48 pares com Δh ≠ 0, todos com o
+  início ou o objetivo sobre uma rampa, ela erra por até 0,0228. Exemplo: no R094, ε·Δh = 0,0967
+  e dC = 0,0739.
+- **Causa:** discretização do custo, não mudança de caminho. O custo de cada passo usa o ∇h da
+  célula de destino (Seção 4.1), então a soma de ε ∇h · passo não telescopa exatamente até
+  ε·Δh quando a ponta fica no meio da rampa. Em todos os 48 pares, o erro é exatamente o mesmo
+  medido no próprio caminho original (C_a(P_0) − C_0(P_0) − ε·Δh), e os caminhos empatam
+  (P41). O erro é da ordem de ε·|∇h|·resolução: 4 × tan 10° × 0,05 ≈ 0,035.
+- **O que foi feito:** nada.
+- **Verificação:** `experiments/results/E1/e1_energia.csv` (colunas `erro` e `erro_no_original`).
+- **Situação:** registrado.
